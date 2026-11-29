@@ -747,19 +747,13 @@ export default function EventsCalendar() {
                                         ) : null}
 
                                         {cell.dateEvents.length > 0 ? (
-                                            <button
-                                                type="button"
-                                                className="ec-eventCellBtn"
-                                                onClick={() => openEvent(cell.iso)}
-                                                title={getEventAriaLabel(cell.dateEvents)}
-                                                aria-label={getEventAriaLabel(cell.dateEvents)}
-                                            >
-                                                <CalendarCellImage events={cell.dateEvents} t={t} />
-                                                <div className="ec-dayBadge">{cell.day}</div>
-                                                {cell.dateEvents.length > 1 && (
-                                                    <div className="ec-multiBadge">+{cell.dateEvents.length}</div>
-                                                )}
-                                            </button>
+                                            <CalendarEventCell
+                                                day={cell.day}
+                                                events={cell.dateEvents}
+                                                label={getEventAriaLabel(cell.dateEvents)}
+                                                imageLabel={t("event")}
+                                                onOpen={(index) => openEvent(cell.iso, index)}
+                                            />
                                         ) : (
                                             <div className="ec-emptyBody" />
                                         )}
@@ -917,17 +911,17 @@ export default function EventsCalendar() {
     );
 }
 
-function CalendarCellImage({ events, t }) {
+function CalendarEventCell({ day, events, label, imageLabel, onOpen }) {
     const [index, setIndex] = useState(0);
 
     const allImages = useMemo(() => {
         const list = [];
-        events.forEach((ev) => {
+        events.forEach((ev, eventIndex) => {
             const imgs = Array.isArray(ev.images) && ev.images.length > 0
                 ? ev.images.filter(Boolean)
                 : (ev.image ? [ev.image] : []);
             imgs.forEach((imgSrc, i) => {
-                list.push({ key: `${ev.id}-${i}-${imgSrc}`, src: imgSrc });
+                list.push({ key: `${ev.id}-${i}-${imgSrc}`, src: imgSrc, eventIndex });
             });
         });
         return list;
@@ -941,21 +935,35 @@ function CalendarCellImage({ events, t }) {
         return () => clearInterval(timer);
     }, [allImages.length]);
 
-    if (allImages.length === 0) return null;
+    const activeImage = allImages.length > 0 ? allImages[index % allImages.length] : null;
 
     return (
-        <div className="ec-eventImgContainer">
-            {allImages.map((item, i) => (
-                <Image
-                    key={item.key}
-                    className={`ec-eventBg ${i === index ? "active" : ""}`}
-                    src={item.src}
-                    alt={t("event")}
-                    fill
-                    quality={90}
-                    sizes="(max-width: 600px) 33vw, 160px"
-                />
-            ))}
-        </div>
+        <button
+            type="button"
+            className="ec-eventCellBtn"
+            onClick={() => onOpen(activeImage?.eventIndex ?? 0)}
+            title={label}
+            aria-label={label}
+        >
+            {activeImage && (
+                <div className="ec-eventImgContainer">
+                    {allImages.map((item) => (
+                        <Image
+                            key={item.key}
+                            className={`ec-eventBg ${item === activeImage ? "active" : ""}`}
+                            src={item.src}
+                            alt={imageLabel}
+                            fill
+                            quality={90}
+                            sizes="(max-width: 600px) 33vw, 160px"
+                        />
+                    ))}
+                </div>
+            )}
+            <div className="ec-dayBadge">{day}</div>
+            {events.length > 1 && (
+                <div className="ec-multiBadge">+{events.length}</div>
+            )}
+        </button>
     );
 }
