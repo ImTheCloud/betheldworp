@@ -154,7 +154,7 @@ export default function ImagePicker({ value, values, onChange, max = Infinity })
                             scrollSnapAlign: "start",
                             boxShadow: isSelected ? "0 4px 14px rgba(37, 99, 235, 0.25)" : "0 2px 4px rgba(0,0,0,0.05)"
                         }}
-                        title={isSelected ? `${img} (Selected #${selIdx + 1} - Click to deselect)` : `${img} (Click to select)`}
+                        title={isSelected ? `${img} (Selected #${selIdx + 1}. Click to deselect)` : `${img} (Click to select)`}
                     >
                         <img 
                             src={`/images/events/${img}`} 

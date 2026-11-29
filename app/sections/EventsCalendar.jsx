@@ -6,7 +6,7 @@ import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../lib/Firebase";
 import "./EventsCalendar.css";
 import { useLang } from "../components/LanguageProvider";
-import { getLocale, makeT } from "../lib/i18n";
+import { formatDisplayTime, getLocale, getRangeEndWord, makeT } from "../lib/i18n";
 import tr from "../translations/EventsCalendar.json";
 
 function getMondayIndex(jsDay) {
@@ -460,19 +460,20 @@ export default function EventsCalendar() {
 
         const sameYear = dStart.getFullYear() === dEnd.getFullYear();
         const sameMonth = sameYear && dStart.getMonth() === dEnd.getMonth();
+        const endWord = getRangeEndWord(lang);
 
         if (sameMonth) {
             const endFormatted = formatDate(endIso);
-            return `${dStart.getDate()} – ${endFormatted}`;
+            return `${dStart.getDate()} ${endWord} ${endFormatted}`;
         }
 
         if (sameYear) {
             const startStr = dStart.toLocaleDateString(locale, { day: "numeric", month: "long" });
             const endStr = dEnd.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
-            return `${startStr} – ${endStr}`;
+            return `${startStr} ${endWord} ${endStr}`;
         }
 
-        return `${formatDate(startIso)} – ${formatDate(endIso)}`;
+        return `${formatDate(startIso)} ${endWord} ${formatDate(endIso)}`;
     };
 
     // Dans la fenêtre d'un événement, on nomme aussi le jour (« Vineri, 27 noiembrie
@@ -497,7 +498,7 @@ export default function EventsCalendar() {
         const parts = [ev.title || t("event")];
         if (ev.description) parts.push(ev.description);
         if (ev.dateEvent) parts.push(formatEventDateRange(ev.dateEvent, ev.endDate));
-        if (ev.time) parts.push(ev.time);
+        if (ev.time) parts.push(formatDisplayTime(ev.time, lang));
         return parts.join(" · ");
     };
 
@@ -822,7 +823,7 @@ export default function EventsCalendar() {
                                             <div className="ev-thumbnails" role="group" aria-label={t("event")}>
                                                 {selectedEventImages.map((src, index) => (
                                                     <button type="button" key={`${index}-${src}`}
-                                                        aria-label={`${selectedEvent.title || t("event")} — ${index + 1} / ${selectedEventImages.length}`}
+                                                        aria-label={`${selectedEvent.title || t("event")} (${index + 1} / ${selectedEventImages.length})`}
                                                         aria-pressed={imageIndex === index}
                                                         onClick={() => setGallerySelection({ eventId: selectedEvent.id, index })}>
                                                         <img src={src} alt="" />
@@ -850,7 +851,7 @@ export default function EventsCalendar() {
                                             {selectedEvent.time && (
                                                 <div className="ev-infoRow">
                                                     <EventInfoIcon kind="time" label={t("time")} />
-                                                    <div className="ev-infoValue">{selectedEvent.time}</div>
+                                                    <div className="ev-infoValue">{formatDisplayTime(selectedEvent.time, lang)}</div>
                                                 </div>
                                             )}
                                         </div>

@@ -423,7 +423,7 @@ export function renderNewsletter(week, options = {}) {
 
     const startYear = week.monday.getUTCFullYear();
     const startDate = `${dayMonth(week.monday)}${startYear === week.year ? "" : ` ${startYear}`}`;
-    const bannerRange = `Luni ${startDate} – duminică ${dayMonth(week.sunday)} ${week.year}`;
+    const bannerRange = `Luni ${startDate} până duminică ${dayMonth(week.sunday)} ${week.year}`;
     const heroImage = headline?.image || `${SITE}/images/landing_page/drone.jpg`;
     const heroAlt = headline ? headline.title : "Biserica Bethel Dworp";
 

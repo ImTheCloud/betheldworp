@@ -66,12 +66,12 @@ export function dayMonth(dateUTC) {
     return `${dateUTC.getUTCDate()} ${MONTHS[dateUTC.getUTCMonth()]}`;
 }
 
-/** « 23 – 29 noiembrie » ou « 30 noiembrie – 6 decembrie ». */
+/** « 23 până la 29 noiembrie » ou « 30 noiembrie până la 6 decembrie ». */
 export function rangeLabel(monday, sunday) {
     if (monday.getUTCMonth() === sunday.getUTCMonth()) {
-        return `${monday.getUTCDate()} – ${dayMonth(sunday)}`;
+        return `${monday.getUTCDate()} până la ${dayMonth(sunday)}`;
     }
-    return `${dayMonth(monday)} – ${dayMonth(sunday)}`;
+    return `${dayMonth(monday)} până la ${dayMonth(sunday)}`;
 }
 
 function startMinutes(timeLabel) {

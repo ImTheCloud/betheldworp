@@ -11,10 +11,10 @@ const LANGS = ["ro", "fr", "nl", "en"];
 // les gens tapent vraiment : « biserica penticostala romana Bruxelles »,
 // « église roumaine Bruxelles », plutôt que le seul nom du village.
 const TITLES = {
-    ro: "Biserica Penticostală Română Bethel Dworp – lângă Bruxelles",
-    fr: "Église Pentecôtiste Roumaine Bethel Dworp – près de Bruxelles",
-    nl: "Roemeense Pinksterkerk Bethel Dworp – bij Brussel",
-    en: "Bethel Dworp Romanian Pentecostal Church – near Brussels",
+    ro: "Biserica Penticostală Română Bethel Dworp, lângă Bruxelles",
+    fr: "Église Pentecôtiste Roumaine Bethel Dworp, près de Bruxelles",
+    nl: "Roemeense Pinksterkerk Bethel Dworp bij Brussel",
+    en: "Bethel Dworp Romanian Pentecostal Church near Brussels",
 };
 
 const DESCRIPTIONS = {

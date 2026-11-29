@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { collection, doc, onSnapshot } from "firebase/firestore";
 import { db } from "../lib/Firebase";
 import { useLang } from "../components/LanguageProvider";
-import { makeT } from "../lib/i18n";
+import { formatDisplayTime, makeT } from "../lib/i18n";
 import tr from "../translations/WeeklyProgram.json";
 import { isSummerBreakWeek } from "../lib/programSchedule";
 import {
@@ -553,7 +553,7 @@ export default function Program() {
                                 {card.note && <div className="program-note">{card.note}</div>}
                                 <div className="program-bottomRow">
                                     {card.timeLabels.map((label) => (
-                                        <div key={label} className="program-timeLine">{label}</div>
+                                        <div key={label} className="program-timeLine">{formatDisplayTime(label, lang)}</div>
                                     ))}
                                     {card.dm && <div className="program-dateFixed" title={card.full}>{card.dm}</div>}
                                 </div>
@@ -621,7 +621,7 @@ export default function Program() {
                                 <span className="program-dayModalChip">{dayModal.dateLong}</span>
                             )}
                             {(dayModal.timeLabels || []).map((label) => (
-                                <span key={label} className="program-dayModalChip">{label}</span>
+                                <span key={label} className="program-dayModalChip">{formatDisplayTime(label, lang)}</span>
                             ))}
                             {dayModal.isCancelled && (
                                 <span className="program-dayModalChip program-dayModalChip--cancelled">

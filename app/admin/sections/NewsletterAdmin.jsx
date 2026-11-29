@@ -457,7 +457,7 @@ export default function NewsletterAdmin({ onDirtyChange }) {
                 return;
             }
             const lines = [
-                `Active on the site: ${data.siteActive} — in the Brevo list: ${data.brevoInList}.`,
+                `Active on the site: ${data.siteActive}. In the Brevo list: ${data.brevoInList}.`,
                 data.added.length
                     ? `Added to Brevo (${data.added.length}): ${data.added.join(", ")}`
                     : "Nobody was missing from Brevo ✓",
