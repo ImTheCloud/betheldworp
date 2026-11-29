@@ -14,6 +14,7 @@ import crypto from "node:crypto";
 import { DAY_NAMES, SITE, SPECIAL_PROGRAM, dayMonth } from "./weekData";
 
 const BLUE = "#0f4c8a";
+const BANNER_DATE = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "2-digit", month: "2-digit" });
 
 export function escapeHtml(value) {
     return String(value ?? "")
@@ -422,8 +423,9 @@ export function renderNewsletter(week, options = {}) {
     const message = paragraphs(options.message);
 
     const startYear = week.monday.getUTCFullYear();
-    const startDate = `${dayMonth(week.monday)}${startYear === week.year ? "" : ` ${startYear}`}`;
-    const bannerRange = `Luni ${startDate} până duminică ${dayMonth(week.sunday)} ${week.year}`;
+    const startDate = `${BANNER_DATE.format(week.monday)}${startYear === week.year ? "" : `/${startYear}`}`;
+    const endDate = `${BANNER_DATE.format(week.sunday)}/${week.year}`;
+    const bannerRange = `Luni ${startDate} până duminică ${endDate}`;
     const heroImage = headline?.image || `${SITE}/images/landing_page/drone.jpg`;
     const heroAlt = headline ? headline.title : "Biserica Bethel Dworp";
 
@@ -523,8 +525,8 @@ ${messageBox}`;
 
 <!-- 2. SEMAINE -->
 <tr>
-<td class="bg-banner" style="background-color:${BLUE};padding:11px 20px;font-family:Arial,Helvetica,sans-serif;text-align:center;">
-<div style="color:#ffffff;font-size:13px;font-weight:800;letter-spacing:0.5px;">${escapeHtml(bannerRange)}</div>
+<td class="bg-banner" style="background-color:${BLUE};padding:11px 10px;font-family:Arial,Helvetica,sans-serif;text-align:center;">
+<div style="color:#ffffff;font-size:13px;font-weight:800;letter-spacing:0.2px;white-space:nowrap;">${escapeHtml(bannerRange)}</div>
 </td>
 </tr>
 
