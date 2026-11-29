@@ -38,11 +38,6 @@ const NEWSLETTER_TITLES = {
     sun_pm: "Serviciu Divin de seară",
 };
 
-// Précision fixe sous certains créneaux habituels.
-const SLOT_HINTS = {
-    tue_orch: "La subsol, în timpul serii de rugăciune",
-};
-
 const RO = tr.ro;
 const t = (key) => RO[key] ?? key;
 const RO_SITE_TITLES = Object.fromEntries(PROGRAM_SLOTS.map(({ id }) => [id, RO[`act_${id}`] || ""]));
@@ -175,8 +170,6 @@ export async function loadWeek(weekKey, { withSequel = true } = {}) {
             note = [`Mutat de ${DAY_NAMES[d].toLowerCase()}`, c.replacesNote].filter(Boolean).join(", ");
         } else if (!note && (c.status === "event" || c.status === "changed")) {
             note = c.replacesNote;
-        } else if (!note && c.status === "normal") {
-            note = SLOT_HINTS[c.id] || "";
         }
         // Ce dans quoi l'événement a lieu, pour sa date et sa note.
         const program = c.status === "event" && normalizeActivityTitle(c.baseTitle) !== normalizeActivityTitle(c.title)
