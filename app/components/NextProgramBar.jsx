@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../lib/Firebase";
 import { useLang } from "./LanguageProvider";
-import { makeT } from "../lib/i18n";
+import { formatDisplayTime, makeT } from "../lib/i18n";
 import trBar from "../translations/NextProgramBar.json";
 import trProgram from "../translations/WeeklyProgram.json";
 import { isSlotOnSummerBreak } from "../lib/programSchedule";
@@ -458,7 +458,7 @@ export default function NextProgramBar() {
             )}
             <span className="nextProgramBar-date">{nextProgram.dateLabel}</span>
             <span className="nextProgramBar-sep" aria-hidden="true">•</span>
-            <span className="nextProgramBar-time">{nextProgram.timeLabel}</span>
+            <span className="nextProgramBar-time">{formatDisplayTime(nextProgram.timeLabel, lang)}</span>
             {safeStr(nextProgram.title).trim() ? (
                 <>
                     <span className="nextProgramBar-sep" aria-hidden="true">•</span>

@@ -148,16 +148,16 @@ function dateToWeekKey(dateStr) {
 }
 
 const SLOT_DEFINITIONS = {
-    mon: { id: "mon", label: "Monday · Youth & Teens (20:00 - 21:30)", shortLabel: "Monday · Youth & Teens", defaultTime: "20:00 - 21:30" },
-    tue_fast: { id: "tue_fast", label: "Tuesday Morning · Fasting (10:00 - 14:00)", shortLabel: "Tuesday Morning · Fasting", defaultTime: "10:00 - 14:00" },
-    tue: { id: "tue", label: "Tuesday Evening · Prayer (20:00 - 21:30)", shortLabel: "Tuesday Evening · Prayer", defaultTime: "20:00 - 21:30" },
-    tue_orch: { id: "tue_orch", label: "Tuesday Evening · Orchestra (20:00 - 21:30)", shortLabel: "Tuesday Evening · Orchestra", defaultTime: "20:00 - 21:30" },
-    wed: { id: "wed", label: "Wednesday · Mixed Choir (20:00 - 21:30)", shortLabel: "Wednesday · Mixed Choir", defaultTime: "20:00 - 21:30" },
-    thu: { id: "thu", label: "Thursday · Men's Choir (20:00 - 21:30)", shortLabel: "Thursday · Men's Choir", defaultTime: "20:00 - 21:30" },
-    fri: { id: "fri", label: "Friday · Prayer (20:00 - 21:30)", shortLabel: "Friday · Prayer", defaultTime: "20:00 - 21:30" },
-    sat: { id: "sat", label: "Saturday · Kids (11:00 - 13:30)", shortLabel: "Saturday · Kids", defaultTime: "11:00 - 13:30" },
-    sun_am: { id: "sun_am", label: "Sunday Morning · Service (10:00 - 12:00)", shortLabel: "Sunday Morning · Service", defaultTime: "10:00 - 12:00" },
-    sun_pm: { id: "sun_pm", label: "Sunday Evening · Service (18:00 - 20:00)", shortLabel: "Sunday Evening · Service", defaultTime: "18:00 - 20:00" },
+    mon: { id: "mon", label: "Monday · Youth & Teens (20:00 to 21:30)", shortLabel: "Monday · Youth & Teens", defaultTime: "20:00 - 21:30" },
+    tue_fast: { id: "tue_fast", label: "Tuesday Morning · Fasting (10:00 to 14:00)", shortLabel: "Tuesday Morning · Fasting", defaultTime: "10:00 - 14:00" },
+    tue: { id: "tue", label: "Tuesday Evening · Prayer (20:00 to 21:30)", shortLabel: "Tuesday Evening · Prayer", defaultTime: "20:00 - 21:30" },
+    tue_orch: { id: "tue_orch", label: "Tuesday Evening · Orchestra (20:00 to 21:30)", shortLabel: "Tuesday Evening · Orchestra", defaultTime: "20:00 - 21:30" },
+    wed: { id: "wed", label: "Wednesday · Mixed Choir (20:00 to 21:30)", shortLabel: "Wednesday · Mixed Choir", defaultTime: "20:00 - 21:30" },
+    thu: { id: "thu", label: "Thursday · Men's Choir (20:00 to 21:30)", shortLabel: "Thursday · Men's Choir", defaultTime: "20:00 - 21:30" },
+    fri: { id: "fri", label: "Friday · Prayer (20:00 to 21:30)", shortLabel: "Friday · Prayer", defaultTime: "20:00 - 21:30" },
+    sat: { id: "sat", label: "Saturday · Kids (11:00 to 13:30)", shortLabel: "Saturday · Kids", defaultTime: "11:00 - 13:30" },
+    sun_am: { id: "sun_am", label: "Sunday Morning · Service (10:00 to 12:00)", shortLabel: "Sunday Morning · Service", defaultTime: "10:00 - 12:00" },
+    sun_pm: { id: "sun_pm", label: "Sunday Evening · Service (18:00 to 20:00)", shortLabel: "Sunday Evening · Service", defaultTime: "18:00 - 20:00" },
 };
 
 function dateToSlots(dateStr) {

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { collection, deleteDoc, doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "../../lib/Firebase";
+import { formatDisplayTime } from "../../lib/i18n";
 import { usePagination } from "../hooks/usePagination";
 import PaginationControls from "../components/PaginationControls";
 import ConfirmModal from "../components/ConfirmModal";
@@ -122,12 +123,12 @@ function formatWeekRange(weekKey) {
     const m2 = end.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
     const y2 = end.getUTCFullYear();
 
-    // If same month: "20 - 26 Apr 2026"
-    // If different months: "30 Mar - 05 Apr 2026"
+    // If same month: "20 to 26 Apr 2026"
+    // If different months: "30 Mar to 05 Apr 2026"
     if (m1 === m2) {
-        return `${d1} - ${d2} ${m2} ${y2}`;
+        return `${d1} to ${d2} ${m2} ${y2}`;
     }
-    return `${d1} ${m1} - ${d2} ${m2} ${y2}`;
+    return `${d1} ${m1} to ${d2} ${m2} ${y2}`;
 }
 
 function overrideEqual(a, b) {
@@ -674,13 +675,13 @@ export default function ProgramOverridesAdmin({ onDirtyChange }) {
                     const dateRaw = safeStr(data.dateEvent).trim();
                     const endRaw = safeStr(data.endDate).trim();
                     const time = safeStr(data.time).trim();
-                    const dateStr = endRaw && endRaw > dateRaw ? `${dateRaw} – ${endRaw}` : dateRaw;
+                    const dateStr = endRaw && endRaw > dateRaw ? `${dateRaw} to ${endRaw}` : dateRaw;
                     // Normalize dateEvent to ISO for filtering
                     const dateISO = normalizeDateStr(dateRaw);
                     return {
                         id: d.id,
                         dateISO,
-                        label: `${title}${dateStr ? " (" + dateStr + ")" : ""}${time ? " · " + time : ""}`,
+                        label: `${title}${dateStr ? " (" + dateStr + ")" : ""}${time ? " · " + formatDisplayTime(time, "en") : ""}`,
                     };
                 });
                 list.sort((a, b) => a.label.localeCompare(b.label));
