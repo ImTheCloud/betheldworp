@@ -421,7 +421,9 @@ export function renderNewsletter(week, options = {}) {
     const preheader = String(options.preheader || "").trim() || defaultPreheader(week, headline);
     const message = paragraphs(options.message);
 
-    const bannerRange = capitalizeMonth(`${week.range} ${week.year}`);
+    const startYear = week.monday.getUTCFullYear();
+    const startDate = `${dayMonth(week.monday)}${startYear === week.year ? "" : ` ${startYear}`}`;
+    const bannerRange = `Luni ${startDate} – duminică ${dayMonth(week.sunday)} ${week.year}`;
     const heroImage = headline?.image || `${SITE}/images/landing_page/drone.jpg`;
     const heroAlt = headline ? headline.title : "Biserica Bethel Dworp";
 
@@ -487,7 +489,7 @@ ${messageBox}`;
 <meta name="color-scheme" content="light dark" />
 <meta name="supported-color-schemes" content="light dark" />
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no" />
-<title>${escapeHtml(`Programul Săptămânii, Bethel Dworp (${bannerRange})`)}</title>
+<title>${escapeHtml(`Programul Săptămânii, Bethel Dworp (${capitalizeMonth(`${week.range} ${week.year}`)})`)}</title>
 <style>${CSS}</style>
 </head>
 <body class="bg-page" style="margin:0;padding:0;background-color:#ffffff;-webkit-text-size-adjust:100%;text-size-adjust:100%;">
