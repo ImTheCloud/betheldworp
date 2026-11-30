@@ -548,15 +548,17 @@ export default function Program() {
                             <div className="program-cardInnerFlat">
                                 <div className="program-cardTop">
                                     <div className="program-day">{card.day}</div>
+                                    {card.dm && <div className="program-dateFixed" title={card.full}>{card.dm}</div>}
                                 </div>
                                 <div className="program-activity">{card.title}</div>
                                 {card.note && <div className="program-note">{card.note}</div>}
-                                <div className="program-bottomRow">
-                                    {card.timeLabels.map((label) => (
-                                        <div key={label} className="program-timeLine">{formatDisplayTime(label, lang)}</div>
-                                    ))}
-                                    {card.dm && <div className="program-dateFixed" title={card.full}>{card.dm}</div>}
-                                </div>
+                                {card.timeLabels.length > 0 && (
+                                    <div className="program-bottomRow">
+                                        {card.timeLabels.map((label) => (
+                                            <div key={label} className="program-timeLine">{formatDisplayTime(label, lang)}</div>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         </article>
                     ))}
