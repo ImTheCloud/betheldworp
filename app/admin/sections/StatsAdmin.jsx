@@ -2,9 +2,9 @@
 
 import "./StatsAdmin.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { collection, doc, getDoc, getDocs } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, increment, setDoc } from "firebase/firestore";
 import { db } from "../../lib/Firebase";
-import { brusselsDayKey, decalerJour, derniersJours, jourDansPalier, paliersDuJour, PALIERS_PIED_DE_PAGE } from "../../lib/periodes";
+import { brusselsDayKey, brusselsWeekKey, decalerJour, derniersJours, jourDansPalier, paliersDuJour, PALIERS_PIED_DE_PAGE } from "../../lib/periodes";
 import AdminSearch from "../components/AdminSearch";
 import ConfirmModal from "../components/ConfirmModal";
 
@@ -415,6 +415,69 @@ export default function StatsAdmin() {
         return () => { vivant = false; };
     }, [todayKey]);
 
+    // Rattrape l'ancien écart : chaque compteur du pied de page (stats_public)
+    // reçoit les visites que seul le détail du jour (stats_daily) avait
+    // gardées. Les règles Firestore n'autorisent qu'un cran à la fois sur ces
+    // compteurs, exactement comme une visite : on ajoute donc les visites
+    // manquantes une par une, ce qui revient à rejouer les visites perdues.
+    // Un compteur n'est jamais baissé : s'il est déjà au niveau, rien ne change.
+    // Quelques centaines d'écritures en tout, très loin du quota gratuit.
+    const [alignement, setAlignement] = useState(null);
+
+    const alignerPiedDePage = useCallback(async () => {
+        try {
+            setAlignement({ fait: 0, total: 0 });
+            const publics = {};
+            (await getDocs(collection(db, "stats_public"))).forEach((d) => {
+                publics[d.id] = Number(d.data()?.visits) || 0;
+            });
+            const joursPublics = Object.keys(publics).filter((id) => /^\d{4}-\d{2}-\d{2}$/.test(id)).sort();
+            const debut = joursPublics[0] || todayKey;
+
+            // Total attendu pour chaque compteur, d'après stats_daily. Les jours
+            // et semaines ne sont traités qu'à partir du premier compteur
+            // journalier : avant, le pied de page n'en avait pas.
+            const attendus = {};
+            const ajouter = (id, n) => { attendus[id] = (attendus[id] || 0) + n; };
+            jours.forEach((j) => {
+                ajouter("total", j.visits);
+                ajouter(j.day.slice(0, 4), j.visits);
+                ajouter(j.day.slice(0, 7), j.visits);
+                if (j.day >= debut) {
+                    ajouter(brusselsWeekKey(j.day), j.visits);
+                    ajouter(j.day, j.visits);
+                }
+            });
+
+            const manques = Object.entries(attendus)
+                .map(([id, attendu]) => [id, attendu - (publics[id] || 0)])
+                .filter(([, n]) => n > 0);
+            const total = manques.reduce((s, [, n]) => s + n, 0);
+            setAlignement({ fait: 0, total });
+
+            let fait = 0;
+            for (const [id, n] of manques) {
+                for (let i = 0; i < n; i++) {
+                    await setDoc(doc(db, "stats_public", id), { visits: increment(1) }, { merge: true });
+                    fait++;
+                    if (fait % 10 === 0 || fait === total) setAlignement({ fait, total });
+                }
+            }
+
+            const paliers = paliersDuJour(todayKey);
+            const relus = await Promise.all(PALIERS_PIED_DE_PAGE.map(async (cle) => {
+                const snap = await getDoc(doc(db, "stats_public", paliers[cle]));
+                return [cle, Number(snap.data()?.visits) || 0];
+            }));
+            setPiedDePage(Object.fromEntries(relus));
+            setAlignement(null);
+        } catch (e) {
+            console.error(e);
+            setAlignement(null);
+            openInfoModal("Alignment Error", "The footer counters could not be fully aligned. Run it again: it continues where it stopped.");
+        }
+    }, [jours, todayKey, openInfoModal]);
+
     const comparaison = useMemo(() => {
         if (!piedDePage) return [];
         const paliers = paliersDuJour(todayKey);
@@ -637,8 +700,21 @@ export default function StatsAdmin() {
                                     Until 3 December 2026 a visit was saved in two steps, and a visitor
                                     or robot leaving the page in between was counted here but not on the
                                     website. Since then both are saved together, so new visits add up the
-                                    same on both sides. The past gap stays as it is.
+                                    same on both sides. The button below adds the missing past visits to
+                                    the website counters.
                                 </p>
+                            )}
+                            {comparaison.some((c) => c.site !== c.admin) && (
+                                <button
+                                    type="button"
+                                    className="statsFooterCompareBtn"
+                                    disabled={Boolean(alignement)}
+                                    onClick={alignerPiedDePage}
+                                >
+                                    {alignement
+                                        ? `Aligning… ${alignement.fait} / ${alignement.total}`
+                                        : "Align the website with these numbers"}
+                                </button>
                             )}
                         </div>
                     )}
