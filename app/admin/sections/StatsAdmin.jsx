@@ -625,11 +625,13 @@ export default function StatsAdmin() {
                                     <div key={c.cle} className="statsFooterCompareItem">
                                         <span className="statsFooterCompareLabel">{c.libelle}</span>
                                         <span className="statsFooterCompareValue">{c.admin.toLocaleString("en")}</span>
-                                        <span className={c.site === c.admin ? "statsFooterCompareSame" : "statsFooterCompareDiff"}>
-                                            {c.site === c.admin
-                                                ? "Same on the website"
-                                                : `Website shows ${c.site.toLocaleString("en")}`}
-                                        </span>
+                                        {/* Rien quand les chiffres sont identiques, le cas normal :
+                                            une ligne n'apparaît que si le site affichait autre chose. */}
+                                        {c.site !== c.admin && (
+                                            <span className="statsFooterCompareDiff">
+                                                {`Website shows ${c.site.toLocaleString("en")}`}
+                                            </span>
+                                        )}
                                     </div>
                                 ))}
                             </div>
