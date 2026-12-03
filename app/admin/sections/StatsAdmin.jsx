@@ -2,9 +2,9 @@
 
 import "./StatsAdmin.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "../../lib/Firebase";
-import { brusselsDayKey, decalerJour, derniersJours, paliersDuJour } from "../../lib/periodes";
+import { brusselsDayKey, decalerJour, derniersJours, jourDansPalier, paliersDuJour, PALIERS_PIED_DE_PAGE } from "../../lib/periodes";
 import AdminSearch from "../components/AdminSearch";
 import ConfirmModal from "../components/ConfirmModal";
 
@@ -81,6 +81,14 @@ function joursEntre(debut, fin) {
     for (let j = debut; j <= fin && out.length < 400; j = decalerJour(j, 1)) out.push(j);
     return out;
 }
+
+// Libellés des compteurs du pied de page, dans le même ordre que sur le site.
+const LIBELLES_PIED_DE_PAGE = {
+    anCourant: "This year",
+    moisPasse: "Last month",
+    moisCourant: "This month",
+    aujourdhui: "Today",
+};
 
 function polarToCartesian(cx, cy, r, angleDeg) {
     const rad = ((angleDeg - 90) * Math.PI) / 180;
@@ -386,6 +394,38 @@ export default function StatsAdmin() {
         return new Set(derniersJours(n, todayKey));
     }, [rangeMode, todayKey]);
 
+    // Comparaison avec le pied de page du site. Le pied de page lit ses propres
+    // totaux (stats_public), incrémentés à chaque visite en même temps que le
+    // détail du jour (stats_daily) que lit cette page. Les deux doivent donner
+    // le même nombre ; s'ils divergent, c'est visible ici au lieu de rester un
+    // doute. Quatre lectures seulement.
+    const [piedDePage, setPiedDePage] = useState(null);
+
+    useEffect(() => {
+        let vivant = true;
+        const paliers = paliersDuJour(todayKey);
+        Promise.all(
+            PALIERS_PIED_DE_PAGE.map(async (cle) => {
+                const snap = await getDoc(doc(db, "stats_public", paliers[cle]));
+                return [cle, Number(snap.data()?.visits) || 0];
+            })
+        )
+            .then((entrees) => { if (vivant) setPiedDePage(Object.fromEntries(entrees)); })
+            .catch((e) => console.error("Compteurs du pied de page illisibles :", e));
+        return () => { vivant = false; };
+    }, [todayKey]);
+
+    const comparaison = useMemo(() => {
+        if (!piedDePage) return [];
+        const paliers = paliersDuJour(todayKey);
+        return PALIERS_PIED_DE_PAGE.map((cle) => {
+            const admin = jours
+                .filter((j) => jourDansPalier(j.day, paliers[cle]))
+                .reduce((somme, j) => somme + j.visits, 0);
+            return { cle, libelle: LIBELLES_PIED_DE_PAGE[cle], admin, site: piedDePage[cle] };
+        });
+    }, [piedDePage, jours, todayKey]);
+
 
     const scoped = useMemo(
         () => (rangeKeys ? jours.filter((j) => rangeKeys.has(j.day)) : jours),
@@ -577,6 +617,25 @@ export default function StatsAdmin() {
                 <div className="adminSkeleton" />
             ) : (
                 <div className="adminFullContent">
+                    {page === "lp" && comparaison.length > 0 && (
+                        <div className="statsFooterCompare">
+                            <div className="statsFooterCompareTitle">Website footer counters</div>
+                            <div className="statsFooterCompareGrid">
+                                {comparaison.map((c) => (
+                                    <div key={c.cle} className="statsFooterCompareItem">
+                                        <span className="statsFooterCompareLabel">{c.libelle}</span>
+                                        <span className="statsFooterCompareValue">{c.admin.toLocaleString("en")}</span>
+                                        <span className={c.site === c.admin ? "statsFooterCompareSame" : "statsFooterCompareDiff"}>
+                                            {c.site === c.admin
+                                                ? "Same on the website"
+                                                : `Website shows ${c.site.toLocaleString("en")}`}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
                     <details className="statsAbout">
                         <summary>About these statistics</summary>
                         <div className="statsAboutGrid">
