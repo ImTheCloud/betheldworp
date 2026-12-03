@@ -6,9 +6,9 @@ import { adminAuthHeaders } from "./churchHelpers";
 // continuerait d'afficher l'ancienne version jusqu'à une heure (12 heures pour
 // les églises).
 //
-// Les appels sont regroupés : une suite d'enregistrements rapprochés (une
-// série d'événements supprimés, un événement et la semaine du programme qui le
-// cite) ne fait qu'une seule demande au serveur.
+// Les appels partent tout de suite après l'enregistrement. Ceux qui arrivent
+// dans la même fraction de seconde (un événement et la semaine du programme
+// qui le cite) sont regroupés en une seule demande.
 
 export const CONTENU = {
     evenements: "public-events",
@@ -42,5 +42,5 @@ async function envoyer() {
 export function rafraichirSite(...tags) {
     tags.filter(Boolean).forEach((t) => enAttente.add(t));
     if (minuteur) clearTimeout(minuteur);
-    minuteur = setTimeout(envoyer, 1500);
+    minuteur = setTimeout(envoyer, 50);
 }

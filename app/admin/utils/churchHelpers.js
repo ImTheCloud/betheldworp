@@ -4,7 +4,9 @@ export const safeStr = (v) => String(v ?? "");
 
 // Les routes API réservées à l'admin exigent le jeton Firebase de la session.
 // Sans lui, le serveur répond 401, c'est ce qui empêche un visiteur d'utiliser
-// notre quota Google Places.
+// notre quota Google Geocoding (100 requêtes par jour au plus, plafond posé
+// dans Google Cloud). Places API n'est plus utilisée et a été désactivée :
+// elle avait coûté 13 € en 2026.
 export async function adminAuthHeaders() {
     const user = getAuth().currentUser;
     if (!user) return {};

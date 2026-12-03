@@ -21,8 +21,8 @@
 // lectures par jour dans le pire cas, que le site ait 10 ou 10 000 visiteurs.
 //
 // Quand l'admin modifie quelque chose, il appelle /api/revalidate qui vide le
-// cache concerné : la modification apparaît sur le site en une minute environ,
-// sans attendre l'heure.
+// cache concerné : la modification apparaît au chargement suivant, sans
+// attendre l'heure.
 
 import { decodeFields } from "./firestoreRest";
 
@@ -120,10 +120,10 @@ export async function lireCompteurs(ids) {
     return Object.fromEntries(entrees);
 }
 
-// En-têtes de cache des réponses publiques.
-//
-// s-maxage=60 : le réseau de Vercel sert la même réponse à tout le monde pendant
-// une minute sans même lancer la fonction. stale-while-revalidate : passé ce
-// délai, il continue de servir l'ancienne réponse pendant qu'il en prépare une
-// nouvelle, donc aucun visiteur n'attend.
-export const CACHE_PUBLIC = "public, max-age=60, s-maxage=60, stale-while-revalidate=86400";
+// En-têtes des réponses publiques : aucune copie gardée par le navigateur ni
+// par le réseau de Vercel. Le cache qui protège Firestore est celui du serveur
+// (plus haut), et il est vidé dès que l'admin enregistre : une modification est
+// donc visible au chargement suivant, comme avant. Une copie dans le réseau de
+// Vercel aurait ajouté jusqu'à une minute de retard sans rien économiser sur
+// Firestore.
+export const CACHE_PUBLIC = "no-store";

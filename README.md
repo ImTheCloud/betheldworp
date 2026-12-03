@@ -58,8 +58,8 @@ Official website of **Bethel Dworp**, built with **Next.js (App Router)**, a mod
 
 The site must never cost anything. The rules that keep it that way:
 
-- **Visitors never read Firestore directly.** Public content (events, program, verse, churches, footer counters) is read on the server by `app/lib/publicContent.js` and cached (1 hour for content, 12 hours for churches, 10 minutes for counters). The browser calls `/api/public/site` and `/api/public/churches`, which the Vercel CDN also caches for one minute. Firestore reads therefore stay under about 4,000 a day whatever the number of visitors (free quota: 50,000).
-- **Every admin save clears the matching cache** through `/api/revalidate` (`app/admin/utils/rafraichirSite.js`), so changes show on the site within about a minute. A new admin write to public content must call `rafraichirSite(...)` too.
+- **Visitors never read Firestore directly.** Public content (events, program, verse, churches, footer counters) is read on the server by `app/lib/publicContent.js` and cached (1 hour for content, 12 hours for churches, 10 minutes for counters). The browser calls `/api/public/site` and `/api/public/churches`, which are not cached by the CDN so admin changes show at once. Firestore reads therefore stay under about 4,000 a day whatever the number of visitors (free quota: 50,000).
+- **Every admin save clears the matching cache** through `/api/revalidate` (`app/admin/utils/rafraichirSite.js`), so changes show on the next page load. A new admin write to public content must call `rafraichirSite(...)` too.
 - **Do not add `onSnapshot` or `getDocs` on a public page.** Add the data to `/api/public/site` instead.
 - **Visit counting** writes 6 documents in one batch per visitor and per day, and skips robots (free quota: 20,000 writes a day, about 3,000 visitors).
 - **Google Maps APIs** (map of churches, geocoding in the admin) have daily caps set in the Google Cloud console, below the monthly free usage.

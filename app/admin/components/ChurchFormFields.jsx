@@ -45,7 +45,7 @@ export default function ChurchFormFields({
                                 <PlaceSearchButton 
                                     onClick={onPlaceSearch} 
                                     loading={placeSearchLoading} 
-                                    title="Find Place ID & auto-fill from Google Places" 
+                                    title="Find the address and position (Google Geocoding)" 
                                 />
                             )}
                         </div>

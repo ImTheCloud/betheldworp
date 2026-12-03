@@ -7,8 +7,7 @@ import { TAGS_PUBLICS } from "../../lib/publicContent";
 //
 // Sans cet appel, le site afficherait l'ancienne version jusqu'à l'expiration
 // du cache (une heure pour le contenu, 12 heures pour les églises). Avec lui,
-// la modification est visible en une minute environ, le temps que le réseau de
-// Vercel abandonne la copie qu'il garde de /api/public/*.
+// la modification est visible dès le chargement suivant de la page.
 //
 // Réservé à l'admin : un visiteur qui viderait le cache en boucle forcerait
 // une relecture de Firestore à chaque appel.
