@@ -16,6 +16,7 @@ import "./WorldMapSuggestion.css";
 import "./WorldMapOverrides.css";
 import FlagImage from "./FlagImage";
 import ChurchInfoLinks from "./ChurchInfoLinks";
+import CarteIndisponible, { useCarteEnPanne } from "./CarteIndisponible";
 import Markers from "./Markers";
 import { ChurchList } from "./ChurchList";
 import { FilterController, MapController } from "./mapControllers";
@@ -134,6 +135,11 @@ function ChurchMap() {
     }, []);
 
     const t = makeT(worldMapTranslations, lang);
+
+    // Carte refusée par Google (plafond journalier atteint) : message propre
+    // à la place de la zone grise de Google. Voir CarteIndisponible.jsx.
+    const carteRef = useRef(null);
+    const [carteEnPanne, signalerCarteEnPanne] = useCarteEnPanne(carteRef, !(isMobile === null || churchesLoading));
 
 
 
@@ -1135,10 +1141,10 @@ function ChurchMap() {
             </aside>
 
             {/* 3. Map Container */}
-            <div className="churchMapContainer">
+            <div className="churchMapContainer" ref={carteRef}>
+                {carteEnPanne && <CarteIndisponible lang={lang} />}
 
-
-                <APIProvider apiKey={API_KEY}>
+                <APIProvider apiKey={API_KEY} onError={signalerCarteEnPanne}>
                     <Map
                         defaultCenter={BELGIUM_CENTER}
                         defaultZoom={8}
