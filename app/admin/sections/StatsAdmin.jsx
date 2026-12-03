@@ -2,8 +2,9 @@
 
 import "./StatsAdmin.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "../../lib/Firebase";
+import { brusselsDayKey, decalerJour, derniersJours, jourDansPalier, paliersDuJour, PALIERS_PIED_DE_PAGE } from "../../lib/periodes";
 import AdminSearch from "../components/AdminSearch";
 import ConfirmModal from "../components/ConfirmModal";
 
@@ -72,36 +73,22 @@ function toPercent(count, total) {
     return `${Math.round(p * 10) / 10}%`;
 }
 
-function brusselsDayKey(date = new Date()) {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Europe/Brussels",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-    }).formatToParts(date);
-
-    let y = "0000",
-        m = "00",
-        d = "00";
-    parts.forEach((p) => {
-        if (p.type === "year") y = p.value;
-        if (p.type === "month") m = p.value;
-        if (p.type === "day") d = p.value;
-    });
-    return `${y}-${m}-${d}`;
-}
-
-function buildLastNDaysKeys(n, endKey) {
-    const [yy, mm, dd] = s(endKey).split("-").map(Number);
-    const end = new Date(yy, (mm || 1) - 1, dd || 1);
+// Tous les jours de debut à fin inclus (AAAA-MM-JJ). Mêmes calculs de dates
+// que le site (app/lib/periodes.js) : l'admin et le pied de page découpent
+// les jours, les mois et l'année exactement de la même façon.
+function joursEntre(debut, fin) {
     const out = [];
-    for (let i = n - 1; i >= 0; i--) {
-        const dt = new Date(end);
-        dt.setDate(dt.getDate() - i);
-        out.push(brusselsDayKey(dt));
-    }
+    for (let j = debut; j <= fin && out.length < 400; j = decalerJour(j, 1)) out.push(j);
     return out;
 }
+
+// Libellés des compteurs du pied de page, dans le même ordre que sur le site.
+const LIBELLES_PIED_DE_PAGE = {
+    anCourant: "This year",
+    moisPasse: "Last month",
+    moisCourant: "This month",
+    aujourdhui: "Today",
+};
 
 function polarToCartesian(cx, cy, r, angleDeg) {
     const rad = ((angleDeg - 90) * Math.PI) / 180;
@@ -388,13 +375,56 @@ export default function StatsAdmin() {
         return () => { vivant = false; };
     }, []);
 
+    // Les trois périodes civiles (année, mois passé, mois en cours) sont celles
+    // du pied de page du site : choisies ici, elles donnent le même total que
+    // lui. Les périodes glissantes (7, 30, 90 jours) n'ont pas d'équivalent
+    // sur le site, c'est pourquoi leurs chiffres ne s'y retrouvent pas.
     const rangeKeys = useMemo(() => {
         if (rangeMode === "all") return null;
         if (rangeMode === "today") return new Set([todayKey]);
+        if (rangeMode === "year") return new Set(joursEntre(`${todayKey.slice(0, 4)}-01-01`, todayKey));
+        if (rangeMode === "month") return new Set(joursEntre(`${todayKey.slice(0, 7)}-01`, todayKey));
+        if (rangeMode === "last_month") {
+            const mois = paliersDuJour(todayKey).moisPasse;
+            const fin = decalerJour(`${todayKey.slice(0, 7)}-01`, -1);
+            return new Set(joursEntre(`${mois}-01`, fin));
+        }
         const n = Number(rangeMode);
         if (!Number.isFinite(n) || n <= 0) return null;
-        return new Set(buildLastNDaysKeys(n, todayKey));
+        return new Set(derniersJours(n, todayKey));
     }, [rangeMode, todayKey]);
+
+    // Comparaison avec le pied de page du site. Le pied de page lit ses propres
+    // totaux (stats_public), incrémentés à chaque visite en même temps que le
+    // détail du jour (stats_daily) que lit cette page. Les deux doivent donner
+    // le même nombre ; s'ils divergent, c'est visible ici au lieu de rester un
+    // doute. Quatre lectures seulement.
+    const [piedDePage, setPiedDePage] = useState(null);
+
+    useEffect(() => {
+        let vivant = true;
+        const paliers = paliersDuJour(todayKey);
+        Promise.all(
+            PALIERS_PIED_DE_PAGE.map(async (cle) => {
+                const snap = await getDoc(doc(db, "stats_public", paliers[cle]));
+                return [cle, Number(snap.data()?.visits) || 0];
+            })
+        )
+            .then((entrees) => { if (vivant) setPiedDePage(Object.fromEntries(entrees)); })
+            .catch((e) => console.error("Compteurs du pied de page illisibles :", e));
+        return () => { vivant = false; };
+    }, [todayKey]);
+
+    const comparaison = useMemo(() => {
+        if (!piedDePage) return [];
+        const paliers = paliersDuJour(todayKey);
+        return PALIERS_PIED_DE_PAGE.map((cle) => {
+            const admin = jours
+                .filter((j) => jourDansPalier(j.day, paliers[cle]))
+                .reduce((somme, j) => somme + j.visits, 0);
+            return { cle, libelle: LIBELLES_PIED_DE_PAGE[cle], admin, site: piedDePage[cle] };
+        });
+    }, [piedDePage, jours, todayKey]);
 
     const scoped = useMemo(
         () => (rangeKeys ? jours.filter((j) => rangeKeys.has(j.day)) : jours),
@@ -565,6 +595,9 @@ export default function StatsAdmin() {
                         aria-label="Select range"
                     >
                         <option value="all">{`All time`}</option>
+                        <option value="year">This year</option>
+                        <option value="last_month">Last month</option>
+                        <option value="month">This month</option>
                         <option value="today">Today</option>
                         <option value="7">Last 7 days</option>
                         <option value="30">Last 30 days</option>
@@ -583,6 +616,33 @@ export default function StatsAdmin() {
                 <div className="adminSkeleton" />
             ) : (
                 <div className="adminFullContent">
+                    {page === "lp" && comparaison.length > 0 && (
+                        <div className="statsFooterCompare">
+                            <div className="statsFooterCompareTitle">Website footer counters</div>
+                            <div className="statsFooterCompareGrid">
+                                {comparaison.map((c) => (
+                                    <div key={c.cle} className="statsFooterCompareItem">
+                                        <span className="statsFooterCompareLabel">{c.libelle}</span>
+                                        <span className="statsFooterCompareValue">{c.admin.toLocaleString("en")}</span>
+                                        <span className={c.site === c.admin ? "statsFooterCompareSame" : "statsFooterCompareDiff"}>
+                                            {c.site === c.admin
+                                                ? "Same on the website"
+                                                : `Website shows ${c.site.toLocaleString("en")}`}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                            {comparaison.some((c) => c.site !== c.admin) && (
+                                <p className="statsFooterCompareNote">
+                                    Until 3 December 2026 a visit was saved in two steps, and a visitor
+                                    or robot leaving the page in between was counted here but not on the
+                                    website. Since then both are saved together, so new visits add up the
+                                    same on both sides. The past gap stays as it is.
+                                </p>
+                            )}
+                        </div>
+                    )}
+
                     <BarChart
                         title={`${page === "world_map" ? "World Map Visits" : "Daily Traffic"} • Timeline`}
                         rows={agg.timeline}

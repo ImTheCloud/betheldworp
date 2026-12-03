@@ -2,6 +2,7 @@ import { doc, setDoc, increment } from "firebase/firestore";
 import { db } from "./Firebase";
 import { isOptedOut } from "./tracking";
 import { sanitizeKey, makeCityKey, normalizeLang, normalizeDevice } from "./statsKeys";
+import { brusselsDayKey } from "./periodes";
 
 // Outils du compteur de visites.
 //
@@ -9,68 +10,27 @@ import { sanitizeKey, makeCityKey, normalizeLang, normalizeDevice } from "./stat
 // journaliers. Ce fichier ne fabrique donc plus rien qui permette de
 // reconnaître quelqu'un d'une visite à l'autre.
 
-export function pad2(n) {
-    return String(n).padStart(2, "0");
-}
+// Les calculs de dates vivent dans periodes.js, sans dépendance, pour que le
+// serveur et l'admin puissent s'en servir sans charger Firebase. Ils restent
+// exportés d'ici pour les appels existants.
+export { pad2, brusselsDayKey, brusselsWeekKey, paliersDuJour } from "./periodes";
 
-// Le jour au format AAAA-MM-JJ, à l'heure de Bruxelles. Ce format se trie tout
-// seul, ce que l'ancien JJ-MM-AAAA ne permettait pas.
-export function brusselsDayKey() {
-    try {
-        const parts = new Intl.DateTimeFormat("en-CA", {
-            timeZone: "Europe/Brussels",
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-        }).formatToParts(new Date());
-        const get = (t) => parts.find((p) => p.type === t)?.value;
-        return `${get("year")}-${get("month")}-${get("day")}`;
-    } catch {
-        const d = new Date();
-        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-    }
-}
-
-// La semaine ISO au format AAAA-Wnn, deduite du jour deja calcule a l'heure de
-// Bruxelles. Meme decoupage que le programme hebdomadaire : la semaine commence
-// le lundi, et c'est le jeudi qui decide de l'annee, ce qui evite qu'une semaine
-// a cheval sur deux annees soit comptee deux fois.
-export function brusselsWeekKey(jour = brusselsDayKey()) {
-    const [annee, mois, quantieme] = String(jour).split("-").map(Number);
-    const date = new Date(Date.UTC(annee, mois - 1, quantieme));
-    const jourSemaine = date.getUTCDay() || 7;
-    date.setUTCDate(date.getUTCDate() + 4 - jourSemaine);
-    const anneeISO = date.getUTCFullYear();
-    const debut = new Date(Date.UTC(anneeISO, 0, 1));
-    const numero = Math.ceil(((date - debut) / 86400000 + 1) / 7);
-    return `${anneeISO}-W${String(numero).padStart(2, "0")}`;
-}
-
-// Les neuf paliers affiches par le site et par l'admin, deduits du jour
-// courant. Tout est calcule sur la date civile, jamais par soustraction de 24
-// heures ou de sept jours en millisecondes : les changements d'heure
-// fausseraient le resultat deux fois par an.
+// Les robots qui exécutent le JavaScript (Google, Bing, outils d'audit) ne
+// sont pas des visiteurs : ils gonflaient les compteurs, souvent depuis des
+// centres de données américains (San Jose, Boydton, Council Bluffs), et chacun
+// de leurs passages coûtait des écritures. Ils ne gardent rien entre deux
+// pages, donc le drapeau « déjà compté » ne les arrêtait pas.
 //
-// Chaque valeur est l'identifiant d'un document de stats_public, sauf pour
-// l'admin qui recalcule les memes periodes depuis stats_daily.
-export function paliersDuJour(jour = brusselsDayKey()) {
-    const [an, mois, quantieme] = String(jour).split("-").map(Number);
-    const iso = (d) => d.toISOString().slice(0, 10);
-    const veille = iso(new Date(Date.UTC(an, mois - 1, quantieme - 1)));
-    const septJoursAvant = iso(new Date(Date.UTC(an, mois - 1, quantieme - 7)));
-    const debutMoisPasse = iso(new Date(Date.UTC(an, mois - 2, 1)));
+// Le test reste prudent : un vrai navigateur ne se déclare jamais ainsi.
+const MOTIFS_ROBOTS = /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|chrome-lighthouse|gtmetrix|pingdom|uptime|monitor|preview|prerender|python|curl|wget|axios|node-fetch|go-http|java\//i;
 
-    return {
-        total: "total",
-        anPasse: String(an - 1),
-        anCourant: String(an),
-        moisPasse: debutMoisPasse.slice(0, 7),
-        moisCourant: jour.slice(0, 7),
-        semainePassee: brusselsWeekKey(septJoursAvant),
-        semaineCourante: brusselsWeekKey(jour),
-        hier: veille,
-        aujourdhui: jour,
-    };
+export function estProbablementUnRobot() {
+    try {
+        if (navigator.webdriver) return true;
+        return MOTIFS_ROBOTS.test(String(navigator.userAgent || ""));
+    } catch {
+        return false;
+    }
 }
 
 export function deviceTypeSafe() {
@@ -152,7 +112,7 @@ export async function getGeoSafe(delaiMs = 900) {
 export async function trackWorldMapVisit(geoStatus = "initial") {
     // Verrou placé ici plutôt qu'aux appels de la carte : aucun appel, présent
     // ou futur, ne peut contourner l'opposition du visiteur.
-    if (isOptedOut()) return;
+    if (isOptedOut() || estProbablementUnRobot()) return;
 
     try {
         const jour = brusselsDayKey();

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { collection, doc, onSnapshot, updateDoc, setDoc, serverTimestamp, deleteDoc } from "firebase/firestore";
+import { CONTENU, rafraichirSite } from "../utils/rafraichirSite";
 import { db } from "../../lib/Firebase";
 import ConfirmModal from "../components/ConfirmModal";
 import ChurchFormFields from "../components/ChurchFormFields";
@@ -229,8 +230,10 @@ export default function ChurchSuggestionsAdmin({ onDirtyChange }) {
                     if (type === "new") {
                         finalData.createdBy = attribution;
                         await setDoc(newDocRef, finalData);
+                        rafraichirSite(CONTENU.eglises);
                     } else if (type === "edit" && originalChurchId) {
                         await updateDoc(doc(db, "churches", originalChurchId), finalData);
+                        rafraichirSite(CONTENU.eglises);
                     }
 
                     // 3. Mark suggestion as approved

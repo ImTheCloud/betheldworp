@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc, deleteField } from "firebase/firestore";
+import { CONTENU, rafraichirSite } from "../utils/rafraichirSite";
 import { db } from "../../lib/Firebase";
 import { usePagination } from "../hooks/usePagination";
 import PaginationControls from "../components/PaginationControls";
@@ -1264,6 +1265,7 @@ export default function EventsAdmin({ onDirtyChange }) {
                             return true;
                         });
                         await updateDoc(doc(db, "program_overrides", oldWk), updates);
+                        rafraichirSite(CONTENU.evenements, CONTENU.programme);
                     }
                 }
             }
@@ -1409,8 +1411,10 @@ export default function EventsAdmin({ onDirtyChange }) {
             };
             if (overrideDoc) {
                 await updateDoc(ref, fields);
+                rafraichirSite(CONTENU.evenements, CONTENU.programme);
             } else if (chosenSlots.length > 0 || Object.keys(newReplacements).length > 0 || affected.length > 0) {
                 await setDoc(ref, fields);
+                rafraichirSite(CONTENU.evenements, CONTENU.programme);
             }
         }
     };
@@ -1448,6 +1452,7 @@ export default function EventsAdmin({ onDirtyChange }) {
                 try {
                     const ref = doc(collection(db, "events"));
                     await setDoc(ref, d);
+                    rafraichirSite(CONTENU.evenements, CONTENU.programme);
                     await syncOverride(ref.id, d.dateEvent, isOv && targetSlots.length > 0, targetSlots, targetSlotTimes, null, null, targetMode);
 
                     if (!mountedRef.current) return;
@@ -1552,6 +1557,7 @@ export default function EventsAdmin({ onDirtyChange }) {
             if (dateChanged) {
                 const ref = doc(collection(db, "events"));
                 await setDoc(ref, d);
+                rafraichirSite(CONTENU.evenements, CONTENU.programme);
                 await syncOverride(ref.id, d.dateEvent, isOv && targetSlots.length > 0, targetSlots, targetSlotTimes, null, null, targetMode);
 
                 if (!mountedRef.current) return;
@@ -1559,6 +1565,7 @@ export default function EventsAdmin({ onDirtyChange }) {
                 setTransientState(key, "saved");
             } else {
                 await setDoc(doc(db, "events", key), d, { merge: true });
+                rafraichirSite(CONTENU.evenements, CONTENU.programme);
                 await syncOverride(key, d.dateEvent, isOv && targetSlots.length > 0, targetSlots, targetSlotTimes, key, original.dateEvent, targetMode);
 
                 if (!mountedRef.current) return;
@@ -1588,6 +1595,7 @@ export default function EventsAdmin({ onDirtyChange }) {
                 try {
                     const original = items.find((x) => x.id === key);
                     await deleteDoc(doc(db, "events", key));
+                    rafraichirSite(CONTENU.evenements, CONTENU.programme);
                     if (original) await syncOverride(key, original.dateEvent, false);
                 } catch (err) {
                     console.error(err);

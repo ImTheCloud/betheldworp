@@ -7,8 +7,7 @@ import Link from "next/link";
 import { useLang } from "../components/LanguageProvider";
 import { makeT } from "../lib/i18n";
 import tr from "../translations/WorldMapSection.json";
-import { collection, onSnapshot } from "firebase/firestore";
-import { db } from "../lib/Firebase";
+import { useContenuSite } from "../lib/publicData";
 
 /* Le globe tire three.js, @react-three/fiber et @react-three/drei : environ
    876 Ko de JavaScript, plus la texture de la Terre. « dynamic » évite le rendu
@@ -60,10 +59,14 @@ export default function WorldMapSection() {
     const { lang } = useLang();
     const t = useMemo(() => makeT(tr, lang), [lang]);
 
-    const [stats, setStats] = useState({ churches: 0, countries: 0 });
+    // Deux nombres calculés par le serveur (/api/public/site) : la page
+    // d'accueil ne télécharge plus la collection entière des églises pour les
+    // compter, ce qui coûtait une lecture Firestore par église et par visite.
+    const { donnees } = useContenuSite();
+    const stats = donnees?.churchStats || { churches: 0, countries: 0 };
     const [globeProche, setGlobeProche] = useState(false);
     const globeRef = useRef(null);
-    const [isLoaded, setIsLoaded] = useState(false);
+    const isLoaded = Boolean(donnees?.churchStats);
     const [isMobile, setIsMobile] = useState(null);
 
     useEffect(() => {
@@ -114,16 +117,6 @@ export default function WorldMapSection() {
         );
         observateur.observe(cible);
         return () => observateur.disconnect();
-    }, []);
-
-    useEffect(() => {
-        const unsubscribe = onSnapshot(collection(db, "churches"), (snapshot) => {
-            const data = snapshot.docs.map((doc) => doc.data());
-            const uniqueCountries = new Set(data.map((c) => c.country).filter(Boolean));
-            setStats({ churches: data.length, countries: uniqueCountries.size });
-            setIsLoaded(true);
-        });
-        return () => unsubscribe();
     }, []);
 
     return (

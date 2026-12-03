@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useRef } from "react";
-import { collection, onSnapshot } from "firebase/firestore";
-import { db } from "../lib/Firebase";
+import { docsOuVide, useContenuSite } from "../lib/publicData";
 import { useLang } from "./LanguageProvider";
 import { formatDisplayTime, makeT } from "../lib/i18n";
 import trBar from "../translations/NextProgramBar.json";
@@ -239,8 +238,9 @@ export default function NextProgramBar() {
     const tProgram = useMemo(() => makeT(trProgram, lang), [lang]);
 
     const [tick, setTick] = useState(() => Date.now());
-    const [overridesMap, setOverridesMap] = useState(new Map());
-    const [eventsMap, setEventsMap] = useState(new Map());
+    // Événements et modifications du programme viennent de /api/public/site,
+    // partagé avec le reste de la page : plus aucun écouteur Firestore ici.
+    const { donnees } = useContenuSite();
 
     const titleRef = useRef(null);
     const titleWrapRef = useRef(null);
@@ -263,49 +263,35 @@ export default function NextProgramBar() {
         return () => clearInterval(id);
     }, []);
 
-    useEffect(() => {
-        const unsub = onSnapshot(
-            collection(db, "program_overrides"),
-            (snap) => {
-                const next = new Map();
-                snap.docs.forEach((d) => {
-                    const normalized = normalizeWeekOverride(d.id, d.data() || {});
-                    if (normalized.weekKey) {
-                        next.set(normalized.weekKey, {
-                            cancelledSet: new Set(normalized.affectedProgramIds),
-                            replacements: normalized.replacements,
-                            additions: normalized.additions,
-                            customTitles: normalized.customTitles,
-                            customTimes: normalized.customTimes,
-                        });
-                    }
+    const overridesMap = useMemo(() => {
+        const next = new Map();
+        docsOuVide(donnees?.programOverrides).forEach((d) => {
+            const normalized = normalizeWeekOverride(d.id, d.data || {});
+            if (normalized.weekKey) {
+                next.set(normalized.weekKey, {
+                    cancelledSet: new Set(normalized.affectedProgramIds),
+                    replacements: normalized.replacements,
+                    additions: normalized.additions,
+                    customTitles: normalized.customTitles,
+                    customTimes: normalized.customTimes,
                 });
-                setOverridesMap(next);
-            },
-            () => setOverridesMap(new Map())
-        );
-        return () => unsub();
-    }, []);
+            }
+        });
+        return next;
+    }, [donnees]);
 
-    useEffect(() => {
-        const unsub = onSnapshot(
-            collection(db, "events"),
-            (snap) => {
-                const next = new Map();
-                snap.docs.forEach((d) => {
-                    const data = d.data() || {};
-                    next.set(d.id, {
-                        title: pickByLang(data.title, lang),
-                        time: safeStr(data.time).trim(),
-                        dateEvent: normalizeDateToIso(data.dateEvent),
-                    });
-                });
-                setEventsMap(next);
-            },
-            () => setEventsMap(new Map())
-        );
-        return () => unsub();
-    }, [lang]);
+    const eventsMap = useMemo(() => {
+        const next = new Map();
+        docsOuVide(donnees?.events).forEach((d) => {
+            const data = d.data || {};
+            next.set(d.id, {
+                title: pickByLang(data.title, lang),
+                time: safeStr(data.time).trim(),
+                dateEvent: normalizeDateToIso(data.dateEvent),
+            });
+        });
+        return next;
+    }, [donnees, lang]);
 
     const programSlots = useMemo(() => {
         return PROGRAM_SLOTS.map((slot) => ({

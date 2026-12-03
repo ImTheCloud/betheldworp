@@ -7,6 +7,8 @@
 // Toutes les valeurs viennent du site lui-même (pied de page, programme,
 // dons) : ne rien ajouter ici qui ne soit pas vrai et visible sur la page.
 
+import { lireEvenements } from "./publicContent";
+
 const SITE_URL = "https://www.betheldworp.be";
 const CHURCH_ID = `${SITE_URL}/#church`;
 const ORG_ID = `${SITE_URL}/#organization`;
@@ -119,21 +121,6 @@ function todayInBrussels() {
     return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Brussels" }).format(new Date());
 }
 
-// Valeur Firestore (format REST) → valeur JavaScript.
-function fromFirestore(v) {
-    if (!v || typeof v !== "object") return undefined;
-    if ("stringValue" in v) return v.stringValue;
-    if ("integerValue" in v) return Number(v.integerValue);
-    if ("doubleValue" in v) return v.doubleValue;
-    if ("booleanValue" in v) return v.booleanValue;
-    if ("timestampValue" in v) return v.timestampValue;
-    if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromFirestore);
-    if ("mapValue" in v) {
-        return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, fromFirestore(x)]));
-    }
-    return undefined;
-}
-
 function pick(value, lang) {
     if (!value) return "";
     if (typeof value === "string") return value;
@@ -146,23 +133,11 @@ function absolute(url) {
     return `${SITE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
-// Lit les événements publics par l'API REST de Firestore (lecture ouverte à
-// tous par les règles). Mis en cache une heure : la page d'accueil se
-// régénère au plus une fois par heure, pas à chaque visite.
+// Événements publics, par le même cache que /api/public/site : la page
+// d'accueil et l'appel des visiteurs partagent donc une seule lecture de
+// Firestore par heure au plus (voir app/lib/publicContent.js).
 async function loadEvents() {
-    const base = "https://firestore.googleapis.com/v1/projects/betheldworp/databases/(default)/documents/events";
-    const docs = [];
-    let token = "";
-    for (let i = 0; i < 10; i++) {
-        const url = `${base}?pageSize=300${token ? `&pageToken=${encodeURIComponent(token)}` : ""}`;
-        const res = await fetch(url, { next: { revalidate: 3600 } });
-        if (!res.ok) throw new Error(`Firestore ${res.status}`);
-        const data = await res.json();
-        docs.push(...(data.documents || []));
-        token = data.nextPageToken || "";
-        if (!token) break;
-    }
-    return docs.map((d) => fromFirestore({ mapValue: { fields: d.fields || {} } }));
+    return (await lireEvenements()).map((d) => d.data);
 }
 
 function eventGraph(events, lang) {

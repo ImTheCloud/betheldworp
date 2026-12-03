@@ -259,3 +259,61 @@
     margin-bottom: 14px;
 }
 
+
+/* Comparaison avec les compteurs du pied de page du site */
+.statsFooterCompare {
+    background: #fff;
+    border: 1px solid rgba(10, 42, 67, 0.08);
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    box-sizing: border-box;
+}
+
+.statsFooterCompareTitle {
+    font-weight: 700;
+    color: #0a2a43;
+    margin-bottom: 12px;
+}
+
+.statsFooterCompareGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+}
+
+.statsFooterCompareItem {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.statsFooterCompareLabel {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+}
+
+.statsFooterCompareValue {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0a2a43;
+}
+
+.statsFooterCompareSame {
+    font-size: 12px;
+    color: #15803d;
+}
+
+.statsFooterCompareDiff {
+    font-size: 12px;
+    color: #b45309;
+}
+
+.statsFooterCompareNote {
+    margin: 12px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #64748b;
+}

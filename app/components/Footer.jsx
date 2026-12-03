@@ -5,10 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useLang } from "./LanguageProvider";
 import { makeT } from "../lib/i18n";
 import tr from "../translations/Footer.json";
-import { doc, getDoc } from "firebase/firestore";
-import { brusselsDayKey, paliersDuJour } from "../lib/Tracker";
+import { brusselsDayKey } from "../lib/periodes";
 import { SIGNAL_VISITE_COMPTEE } from "../lib/tracking";
-import { db } from "../lib/Firebase";
+import { useContenuSite } from "../lib/publicData";
 import { useNewsletterSignup } from "../lib/useNewsletterSignup";
 import EmailSuggestion, { useEmailCheckText } from "./EmailSuggestion";
 
@@ -24,11 +23,33 @@ export default function Footer() {
         : nl.error.code === "domain" ? tc("domain_missing").replace("{domain}", nl.error.domain)
         : t("subscribe_error");
 
-    // Compteurs publics du pied de page : deux documents ne contenant qu'un
-    // nombre. Lus une seule fois, sans écouteur temps réel : un total de
-    // visites n'a aucun besoin de se mettre à jour sous les yeux du visiteur,
-    // et un écouteur de plus sur chaque page coûterait plus qu'il ne sert.
-    const [compteurs, setCompteurs] = useState(null);
+    // Compteurs publics du pied de page : un document de stats_public par
+    // période, lus par le serveur et gardés dix minutes en cache
+    // (/api/public/site). Le navigateur ne lit plus Firestore pour les afficher.
+    const { donnees } = useContenuSite();
+
+    // La visite en cours est comptée juste après le chargement, donc après la
+    // lecture des compteurs. Plutôt que de relire, on l'ajoute ici aux périodes
+    // qui la contiennent : l'année, le mois et le jour en cours (pas le mois
+    // passé).
+    const [visiteEnCours, setVisiteEnCours] = useState(0);
+
+    useEffect(() => {
+        const compter = () => setVisiteEnCours(1);
+        window.addEventListener(SIGNAL_VISITE_COMPTEE, compter);
+        return () => window.removeEventListener(SIGNAL_VISITE_COMPTEE, compter);
+    }, []);
+
+    const compteurs = useMemo(() => {
+        const c = donnees?.counters;
+        if (!c) return null;
+        return {
+            anCourant: (Number(c.anCourant) || 0) + visiteEnCours,
+            moisPasse: Number(c.moisPasse) || 0,
+            moisCourant: (Number(c.moisCourant) || 0) + visiteEnCours,
+            aujourdhui: (Number(c.aujourdhui) || 0) + visiteEnCours,
+        };
+    }, [donnees, visiteEnCours]);
 
     // L'annee, le mois en cours et le mois passe completent leur libelle : « anul acesta
     // 2026 », « luna trecuta octombrie », « luna aceasta noiembrie », pour que le visiteur n'ait pas a
@@ -45,37 +66,6 @@ export default function Footer() {
         }).format(new Date(Date.UTC(an, mois - 2, 1)));
         return [String(an), nomMois, nomMoisPasse];
     }, [lang]);
-
-    useEffect(() => {
-        let vivant = true;
-
-        const lire = async () => {
-            try {
-                const paliers = paliersDuJour(brusselsDayKey());
-                const montres = ["anCourant", "moisPasse", "moisCourant", "aujourdhui"];
-                const lus = await Promise.all(
-                    montres.map((cle) => getDoc(doc(db, "stats_public", paliers[cle])))
-                );
-                if (!vivant) return;
-                setCompteurs(
-                    Object.fromEntries(
-                        montres.map((cle, i) => [cle, Number(lus[i].data()?.visits) || 0])
-                    )
-                );
-            } catch {
-                // Un compteur indisponible laisse simplement le pied de page
-                // tel qu'il etait : rien ne s'affiche, rien ne casse.
-            }
-        };
-
-        lire();
-        window.addEventListener(SIGNAL_VISITE_COMPTEE, lire);
-
-        return () => {
-            vivant = false;
-            window.removeEventListener(SIGNAL_VISITE_COMPTEE, lire);
-        };
-    }, []);
 
     const phoneDisplay = "+32 488 29 70 15";
     const phoneHref = "+32488297015";

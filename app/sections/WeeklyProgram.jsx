@@ -2,8 +2,7 @@
 
 import "./WeeklyProgram.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { collection, doc, onSnapshot } from "firebase/firestore";
-import { db } from "../lib/Firebase";
+import { docsOuVide, useContenuSite } from "../lib/publicData";
 import { useLang } from "../components/LanguageProvider";
 import { formatDisplayTime, makeT } from "../lib/i18n";
 import tr from "../translations/WeeklyProgram.json";
@@ -370,56 +369,32 @@ export default function Program() {
 
     const dateMetaById = useMemo(() => buildDateMeta(weekInfo.start), [weekInfo.start]);
 
-    const [ovDoc, setOvDoc] = useState(null);
+    // Modifications du programme et événements viennent de /api/public/site,
+    // un seul appel partagé avec le reste de la page (voir app/lib/publicData.js).
+    const { donnees } = useContenuSite();
 
-    useEffect(() => {
-        const ref = doc(db, "program_overrides", weekInfo.weekKey);
-        const unsub = onSnapshot(ref,
-            (snap) => setOvDoc(snap.exists() ? { id: snap.id, data: snap.data() } : null),
-            () => setOvDoc(null)
-        );
-        return () => unsub();
-    }, [weekInfo.weekKey]);
+    const ovDoc = useMemo(
+        () => docsOuVide(donnees?.programOverrides).find((d) => d.id === weekInfo.weekKey) || null,
+        [donnees, weekInfo.weekKey]
+    );
 
     const overrideData = useMemo(
-        () => (ovDoc ? normalizeWeekOverride(ovDoc.id, ovDoc.data) : EMPTY_OVERRIDE),
+        () => (ovDoc ? normalizeWeekOverride(ovDoc.id, ovDoc.data || {}) : EMPTY_OVERRIDE),
         [ovDoc]
     );
 
-    const { replacements, additions } = overrideData;
-
     // ── Events data for replacement & addition display ──
-    const [eventsMap, setEventsMap] = useState(new Map());
-
-    // Fetch events if we have replacements OR additions
-    const hasLinkedEvents = useMemo(() => {
-        const replKeys = Object.keys(replacements).filter((k) => !!replacements[k]);
-        const addKeys = Object.keys(additions).filter((k) => !!additions[k]);
-        return replKeys.length > 0 || addKeys.length > 0;
-    }, [replacements, additions]);
-
-    useEffect(() => {
-        if (!hasLinkedEvents) {
-            setEventsMap(new Map());
-            return;
-        }
-        const unsub = onSnapshot(
-            collection(db, "events"),
-            (snap) => {
-                const m = new Map();
-                snap.docs.forEach((d) => {
-                    const data = d.data() || {};
-                    m.set(d.id, {
-                        title: pickByLang(data.title, lang),
-                        time: safeStr(data.time).trim(),
-                    });
-                });
-                setEventsMap(m);
-            },
-            () => setEventsMap(new Map())
-        );
-        return () => unsub();
-    }, [hasLinkedEvents, lang]);
+    const eventsMap = useMemo(() => {
+        const m = new Map();
+        docsOuVide(donnees?.events).forEach((d) => {
+            const data = d.data || {};
+            m.set(d.id, {
+                title: pickByLang(data.title, lang),
+                time: safeStr(data.time).trim(),
+            });
+        });
+        return m;
+    }, [donnees, lang]);
 
     // Toutes les cartes de la semaine, calculées une fois par le module partagé
     // avec la newsletter : la grille, le résumé en haut et l'e-mail de la semaine

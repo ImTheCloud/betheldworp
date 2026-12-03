@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { collection, setDoc, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc } from "firebase/firestore";
+import { CONTENU, rafraichirSite } from "../utils/rafraichirSite";
 import { db } from "../../lib/Firebase";
 import { usePagination } from "../hooks/usePagination";
 import PaginationControls from "../components/PaginationControls";
@@ -447,6 +448,7 @@ export default function ChurchesAdmin({ onDirtyChange }) {
                 try {
                     const finalData = { ...newDrafts, lat, lng, place_id, isDraft: isDraftValue, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
                     await setDoc(doc(collection(db, "churches")), finalData);
+                    rafraichirSite(CONTENU.eglises);
                     setNewDrafts(finalData); // Update local state for immediate reflected UI
                     setNewState("saved");
                     setTimeout(() => { setShowNew(false); setNewState("idle"); }, 900);
@@ -518,6 +520,7 @@ export default function ChurchesAdmin({ onDirtyChange }) {
                         updatedAt: serverTimestamp() 
                     };
                     await updateDoc(doc(db, "churches", id), finalData);
+                    rafraichirSite(CONTENU.eglises);
                     setDraftsById(prev => ({ ...prev, [id]: finalData })); // Update local state for immediate reflected UI
                     setTransientState(id, "saved");
                     
@@ -539,7 +542,7 @@ export default function ChurchesAdmin({ onDirtyChange }) {
             title: "Delete Church",
             message: "Are you sure?",
             onConfirm: async () => {
-                try { await deleteDoc(doc(db, "churches", id)); setModal({ isOpen: false }); } catch { }
+                try { await deleteDoc(doc(db, "churches", id)); rafraichirSite(CONTENU.eglises); setModal({ isOpen: false }); } catch { }
             }
         });
     };

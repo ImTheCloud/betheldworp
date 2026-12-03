@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { collection, deleteDoc, doc, onSnapshot, setDoc } from "firebase/firestore";
+import { CONTENU, rafraichirSite } from "../utils/rafraichirSite";
 import { db } from "../../lib/Firebase";
 import { formatDisplayTime } from "../../lib/i18n";
 import { usePagination } from "../hooks/usePagination";
@@ -1066,6 +1067,7 @@ export default function ProgramOverridesAdmin({ onDirtyChange }) {
                     };
 
                     await setDoc(doc(db, "program_overrides", id), data);
+                    rafraichirSite(CONTENU.programme);
 
                     if (!mountedRef.current) return;
                     setNewState("saved");
@@ -1123,6 +1125,7 @@ export default function ProgramOverridesAdmin({ onDirtyChange }) {
 
                     // Overwrite full override document
                     await setDoc(doc(db, "program_overrides", key), data);
+                    rafraichirSite(CONTENU.programme);
 
                     if (!mountedRef.current) return;
                     setTransientState(key, "saved");
@@ -1151,6 +1154,7 @@ export default function ProgramOverridesAdmin({ onDirtyChange }) {
 
                 try {
                     await deleteDoc(doc(db, "program_overrides", key));
+                    rafraichirSite(CONTENU.programme);
                     if (!mountedRef.current) return;
                 } catch (err) {
                     console.error(err);

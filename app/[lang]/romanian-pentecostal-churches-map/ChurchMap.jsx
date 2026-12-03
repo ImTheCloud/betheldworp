@@ -3,8 +3,7 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef, Suspense } from "react";
 import { APIProvider, Map, AdvancedMarker } from "@vis.gl/react-google-maps";
 import { useSearchParams } from "next/navigation";
-import { collection, onSnapshot } from "firebase/firestore";
-import { db } from "../../lib/Firebase";
+import { chargerEglises } from "../../lib/publicData";
 import { trackWorldMapVisit } from "@/app/lib/Tracker";
 import { useLang } from "../../components/LanguageProvider";
 import { makeT } from "../../lib/i18n";
@@ -162,22 +161,22 @@ function ChurchMap() {
         };
     }, []);
 
-    // Load churches from Firestore
+    // Églises publiées, lues par le serveur et gardées en cache
+    // (/api/public/churches). Avant, chaque visiteur ouvrait un écouteur sur
+    // toute la collection : une lecture Firestore par église et par visite.
     useEffect(() => {
-        const unsub = onSnapshot(
-            collection(db, "churches"),
-            (snap) => {
-                const list = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
-                const published = list.filter(c => !c.isDraft);
-                setChurches(published);
+        let vivant = true;
+        chargerEglises()
+            .then(({ churches: liste }) => {
+                if (!vivant) return;
+                setChurches(Array.isArray(liste) ? liste : []);
                 setChurchesLoading(false);
-            },
-            (err) => {
+            })
+            .catch((err) => {
                 console.error("Failed to load churches:", err);
-                setChurchesLoading(false);
-            }
-        );
-        return () => unsub();
+                if (vivant) setChurchesLoading(false);
+            });
+        return () => { vivant = false; };
     }, []);
 
 

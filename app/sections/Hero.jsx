@@ -3,8 +3,7 @@
 import "./Hero.css";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { doc, onSnapshot } from "firebase/firestore";
-import { db } from "../lib/Firebase";
+import { useContenuSite } from "../lib/publicData";
 import { useLang } from "../components/LanguageProvider";
 import { makeT } from "../lib/i18n";
 import tr from "../translations/Hero.json";
@@ -23,13 +22,17 @@ export default function Hero() {
     const { lang } = useLang();
     const t = useMemo(() => makeT(tr, lang), [lang]);
 
-    const [verse, setVerse] = useState({ reference: "", text: "" });
-    const [loading, setLoading] = useState(true);
-    const [loadFailed, setLoadFailed] = useState(false);
+    // Verset du mois, lu via /api/public/site (un seul appel pour toute la
+    // page, voir app/lib/publicData.js) et non plus par un écouteur Firestore.
+    const { donnees, erreur, chargement: loading } = useContenuSite();
+    const loadFailed = !loading && (Boolean(erreur) || donnees?.monthlyVerse == null);
+    const verse = useMemo(() => {
+        const data = donnees?.monthlyVerse || {};
+        return { reference: pickByLang(data.reference, lang), text: pickByLang(data.text, lang) };
+    }, [donnees, lang]);
     const [entered, setEntered] = useState(false);
     const [bgLoaded, setBgLoaded] = useState(false);
 
-    const lastRef = useRef({ reference: "", text: "" });
     const imgRef = useRef(null);
 
     // Initial check in case the image is already downloaded/cached
@@ -46,38 +49,6 @@ export default function Hero() {
             return () => clearTimeout(id);
         }
     }, [bgLoaded]);
-
-    useEffect(() => {
-        setLoading(true);
-        setLoadFailed(false);
-
-        const ref = doc(db, "monthly_verse", "current");
-
-        const unsub = onSnapshot(
-            ref,
-            (snap) => {
-                const data = snap.data() || {};
-
-                const reference = pickByLang(data.reference, lang);
-                const text = pickByLang(data.text, lang);
-
-                const prev = lastRef.current;
-                if (prev.reference !== reference || prev.text !== text) {
-                    lastRef.current = { reference, text };
-                    setVerse({ reference, text });
-                }
-
-                setLoadFailed(false);
-                setLoading(false);
-            },
-            () => {
-                setLoadFailed(true);
-                setLoading(false);
-            }
-        );
-
-        return () => unsub();
-    }, [lang]);
 
     const emptyVerse = !verse.reference && !verse.text;
     const error = loadFailed ? t("error_load_verse") : emptyVerse && !loading ? t("error_no_verse") : "";

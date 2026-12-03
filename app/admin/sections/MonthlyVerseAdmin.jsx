@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { doc, collection, onSnapshot, setDoc, deleteDoc } from "firebase/firestore";
+import { CONTENU, rafraichirSite } from "../utils/rafraichirSite";
 import { db } from "../../lib/Firebase";
 import { usePagination } from "../hooks/usePagination";
 import PaginationControls from "../components/PaginationControls";
@@ -519,6 +520,7 @@ export default function MonthlyVerseAdmin({ onDirtyChange }) {
                 try {
                     const v = cleanVerse(currentDraft);
                     await setDoc(CURRENT_REF, { reference: v.reference, text: v.text }, { merge: true });
+                    rafraichirSite(CONTENU.verset);
 
                     if (!mountedRef.current) return;
                     setCurrent(v);
@@ -544,6 +546,7 @@ export default function MonthlyVerseAdmin({ onDirtyChange }) {
                 setSaveCurrentState("saving");
                 try {
                     await deleteDoc(CURRENT_REF);
+                    rafraichirSite(CONTENU.verset);
 
                     if (!mountedRef.current) return;
                     const empty = { reference: emptyLangMap(), text: emptyLangMap() };
@@ -590,10 +593,12 @@ export default function MonthlyVerseAdmin({ onDirtyChange }) {
 
                     if (hasPrev) {
                         await setDoc(doc(db, "monthly_verse", getArchiveId()), { reference: prev.reference, text: prev.text });
+                        rafraichirSite(CONTENU.verset);
                     }
 
                     const v = cleanVerse(newDraft);
                     await setDoc(CURRENT_REF, { reference: v.reference, text: v.text }, { merge: true });
+                    rafraichirSite(CONTENU.verset);
 
                     if (!mountedRef.current) return;
                     setNewState("saved");
@@ -662,6 +667,7 @@ export default function MonthlyVerseAdmin({ onDirtyChange }) {
                 try {
                     const v = cleanVerse(draft);
                     await setDoc(doc(db, "monthly_verse", key), { reference: v.reference, text: v.text }, { merge: true });
+                    rafraichirSite(CONTENU.verset);
 
                     if (!mountedRef.current) return;
                     setSavingHistoryById((m) => ({ ...m, [key]: "saved" }));
@@ -690,6 +696,7 @@ export default function MonthlyVerseAdmin({ onDirtyChange }) {
 
                 try {
                     await deleteDoc(doc(db, "monthly_verse", key));
+                    rafraichirSite(CONTENU.verset);
 
                     if (!mountedRef.current) return;
                     setHistoryDrafts((prev) => {

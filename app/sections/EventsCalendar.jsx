@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useState, useCallback, useId, useRef } from "react";
 import Image from "next/image";
-import { collection, onSnapshot } from "firebase/firestore";
-import { db } from "../lib/Firebase";
+import { docsOuVide, useContenuSite } from "../lib/publicData";
 import "./EventsCalendar.css";
 import { useLang } from "../components/LanguageProvider";
 import { formatDisplayTime, getLocale, getRangeEndWord, makeT } from "../lib/i18n";
@@ -176,68 +175,51 @@ export default function EventsCalendar() {
         };
     }, []);
 
-    const [events, setEvents] = useState([]);
-    const [eventsLoading, setEventsLoading] = useState(true);
-    const [eventsError, setEventsError] = useState("");
+    // Événements et modifications du programme viennent de /api/public/site,
+    // un seul appel partagé avec le reste de la page (voir app/lib/publicData.js).
+    const { donnees, erreur: erreurContenu, chargement: eventsLoading } = useContenuSite();
 
-    useEffect(() => {
-        const unsub = onSnapshot(
-            collection(db, "events"),
-            (snap) => {
-                const list = snap.docs
-                    .map((d) => {
-                        const data = d.data() || {};
-                        const dateEvent = normalizeDateToIso(data.dateEvent);
-                        const endDate = normalizeDateToIso(data.endDate);
-                        return {
-                            ...data,
-                            id: d.id,
-                            dateEvent,
-                            endDate: endDate && endDate > dateEvent ? endDate : "",
-                            time: String(data?.time ?? "").trim(),
-                            title: pickByLang(data.title, lang),
-                            description: pickByLang(data.description, lang),
-                        };
-                    })
-                    .filter((e) => e && e.dateEvent);
+    const events = useMemo(
+        () => docsOuVide(donnees?.events)
+            .map((d) => {
+                const data = d.data || {};
+                const dateEvent = normalizeDateToIso(data.dateEvent);
+                const endDate = normalizeDateToIso(data.endDate);
+                return {
+                    ...data,
+                    id: d.id,
+                    dateEvent,
+                    endDate: endDate && endDate > dateEvent ? endDate : "",
+                    time: String(data?.time ?? "").trim(),
+                    title: pickByLang(data.title, lang),
+                    description: pickByLang(data.description, lang),
+                };
+            })
+            .filter((e) => e && e.dateEvent),
+        [donnees, lang]
+    );
 
-                setEvents(list);
-                setEventsLoading(false);
-                setEventsError("");
-            },
-            (err) => {
-                console.error(err);
-                setEventsError(t("error_load_events"));
-                setEventsLoading(false);
-            }
-        );
-        return () => unsub();
-    }, [lang, t]);
+    // Message seulement si les événements manquent vraiment : appel échoué,
+    // ou réponse reçue sans la partie événements.
+    const eventsError = !eventsLoading && (erreurContenu || !Array.isArray(donnees?.events))
+        ? t("error_load_events")
+        : "";
 
     // Événements choisis comme programme principal d'un créneau (Program
     // overrides, « Main Program »). Quand deux événements tombent le même jour
     // (Cina Domnului et bénédiction des enfants le même dimanche), le principal
     // s'affiche en premier, comme dans le programme de la semaine qui ne montre
     // que lui.
-    const [mainEventIds, setMainEventIds] = useState(() => new Set());
-
-    useEffect(() => {
-        const unsub = onSnapshot(
-            collection(db, "program_overrides"),
-            (snap) => {
-                const ids = new Set();
-                snap.docs.forEach((d) => {
-                    const repl = d.data()?.replacements;
-                    if (repl && typeof repl === "object") {
-                        Object.values(repl).forEach((v) => { if (v) ids.add(String(v)); });
-                    }
-                });
-                setMainEventIds(ids);
-            },
-            () => setMainEventIds(new Set())
-        );
-        return () => unsub();
-    }, []);
+    const mainEventIds = useMemo(() => {
+        const ids = new Set();
+        docsOuVide(donnees?.programOverrides).forEach((d) => {
+            const repl = d.data?.replacements;
+            if (repl && typeof repl === "object") {
+                Object.values(repl).forEach((v) => { if (v) ids.add(String(v)); });
+            }
+        });
+        return ids;
+    }, [donnees]);
 
     const eventsSorted = useMemo(() => {
         const copy = Array.isArray(events) ? [...events] : [];
