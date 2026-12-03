@@ -260,76 +260,37 @@
 }
 
 
-/* Comparaison avec les compteurs du pied de page du site */
-.statsFooterCompare {
+/* Explications sur ce qui est compté et gardé */
+.statsAbout {
     background: #fff;
     border: 1px solid rgba(10, 42, 67, 0.08);
     border-radius: 16px;
     padding: 16px 20px;
     margin-bottom: 20px;
-    box-sizing: border-box;
 }
 
-.statsFooterCompareTitle {
+.statsAbout summary {
     font-weight: 700;
     color: #0a2a43;
-    margin-bottom: 12px;
-}
-
-.statsFooterCompareGrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 12px;
-}
-
-.statsFooterCompareItem {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.statsFooterCompareLabel {
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #64748b;
-}
-
-.statsFooterCompareValue {
-    font-size: 22px;
-    font-weight: 700;
-    color: #0a2a43;
-}
-
-.statsFooterCompareSame {
-    font-size: 12px;
-    color: #15803d;
-}
-
-.statsFooterCompareDiff {
-    font-size: 12px;
-    color: #b45309;
-}
-
-.statsFooterCompareNote {
-    margin: 12px 0 0;
-    font-size: 13px;
-    line-height: 1.5;
-    color: #64748b;
-}
-
-.statsFooterCompareBtn {
-    margin-top: 12px;
-    padding: 10px 16px;
-    border: none;
-    border-radius: 10px;
-    background: #0a2a43;
-    color: #fff;
-    font-weight: 600;
     cursor: pointer;
 }
 
-.statsFooterCompareBtn:disabled {
-    opacity: 0.7;
-    cursor: wait;
+.statsAboutGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px 24px;
+    margin-top: 14px;
+}
+
+.statsAboutGrid h4 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    color: #0a2a43;
+}
+
+.statsAboutGrid p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #475569;
 }
