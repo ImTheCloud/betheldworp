@@ -17,7 +17,7 @@ export async function POST(request) {
 
     const payload = await request.json().catch(() => ({}));
     try {
-        const built = await buildNewsletter(payload);
+        const built = await buildNewsletter(payload, { token: admin.token });
         if (built.error) return NextResponse.json({ error: built.error }, { status: 400 });
         const result = await sendTest({ rendered: built.rendered, to });
         if (!result.ok) return NextResponse.json(result, { status: result.error === "sending_disabled" ? 403 : 502 });

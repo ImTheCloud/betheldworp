@@ -241,6 +241,7 @@ export async function sendWeek({ weekKey, token, rendered, expectedCount, adminE
             count: sentTo.length,
             subject: rendered.subject,
             contentHash: rendered.contentHash,
+            verseKey: rendered.verseKey || "",
             by: adminEmail || "",
         });
 

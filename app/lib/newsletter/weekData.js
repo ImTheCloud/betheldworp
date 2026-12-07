@@ -116,9 +116,11 @@ export async function loadWeek(weekKey, { withSequel = true } = {}) {
     const mondayISO = isoDateOf(monday);
     const sundayISO = isoDateOf(sunday);
 
-    const [overrideDoc, eventDocs] = await Promise.all([
+    const [overrideDoc, eventDocs, verseDoc] = await Promise.all([
         getDocument(`program_overrides/${weekKey}`),
         listDocuments("events"),
+        // Le verset du mois, le même que sur l'accueil du site (7 déc 2026).
+        getDocument("monthly_verse/current").catch(() => null),
     ]);
 
     const override = overrideDoc ? normalizeWeekOverride(overrideDoc.id, overrideDoc) : EMPTY_OVERRIDE;
@@ -134,9 +136,10 @@ export async function loadWeek(weekKey, { withSequel = true } = {}) {
     }));
 
     const dateMetaById = buildDateMeta(monday);
-    const { cards } = computeProgramCards({
+    const { cards: computed } = computeProgramCards({
         items, dateMetaById, override, eventsMap, t, lang: "ro", roTitles: RO_SITE_TITLES,
     });
+    const cards = computed.map((c) => orchestraOffTuesday(weekKey, c));
 
     // Événements de la semaine : ceux qu'un créneau désigne, et ceux dont la
     // date tombe dans la semaine sans être rattachés à aucun créneau (un
@@ -298,7 +301,21 @@ export async function loadWeek(weekKey, { withSequel = true } = {}) {
         changes: rows.filter((r) => r.inSummary && ["cancelled", "movedFrom", "moved", "changed"].includes(r.status)),
         eventGroups,
         nextDays,
+        verse: { reference: pickRo(verseDoc?.reference), text: pickRo(verseDoc?.text) },
     };
+}
+
+// Depuis le 7 déc 2026, la répétition d'orchestre n'a plus lieu le mardi, et
+// son nouveau jour n'est pas encore fixé. Seule la newsletter le dit pour
+// l'instant (le site sera changé quand le jour sera connu) : le créneau
+// habituel du mardi y apparaît annulé, avec l'explication. Un changement
+// saisi dans Program Overrides pour ce créneau garde la priorité.
+const ORCHESTRA_OFF_TUESDAY_FROM = "2026-W50";
+const ORCHESTRA_NOTE = "Repetiția orchestrei nu mai are loc marțea. Vă vom anunța în curând noua zi.";
+
+function orchestraOffTuesday(weekKey, card) {
+    if (card.id !== "tue_orch" || card.status !== "normal" || weekKey < ORCHESTRA_OFF_TUESDAY_FROM) return card;
+    return { ...card, status: "cancelled", adminNote: ORCHESTRA_NOTE, inSummary: true };
 }
 
 /**

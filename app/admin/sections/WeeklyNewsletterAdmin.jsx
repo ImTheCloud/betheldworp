@@ -95,7 +95,7 @@ function SendLine({ send, at, showNumber }) {
 
 export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
     const [weekKey, setWeekKey] = useState(() => weekFromUrl() || defaultWeekKey());
-    const [draft, setDraft] = useState({ message: "", headlineKey: "", subject: "", preheader: "" });
+    const [draft, setDraft] = useState({ message: "", headlineKey: "", subject: "", preheader: "", verse: "" });
     const [draftLoaded, setDraftLoaded] = useState(false);
     const [preview, setPreview] = useState(null);
     const [previewError, setPreviewError] = useState("");
@@ -140,11 +140,12 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                     headlineKey: d.headlineKey || "",
                     subject: d.subject || "",
                     preheader: d.preheader || "",
+                    verse: d.verse || "",
                 });
             })
             .catch((e) => {
                 console.error("newsletter_issues read failed:", e);
-                if (alive) setDraft({ message: "", headlineKey: "", subject: "", preheader: "" });
+                if (alive) setDraft({ message: "", headlineKey: "", subject: "", preheader: "", verse: "" });
             })
             .finally(() => alive && setDraftLoaded(true));
         return () => { alive = false; };
@@ -396,6 +397,14 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                         </select>
                     </label>
                 )}
+                <label className="wn-label">
+                    Versetul lunii
+                    <select className="wn-input" value={draft.verse || "auto"} onChange={(e) => updateDraft("verse", e.target.value === "auto" ? "" : e.target.value)}>
+                        <option value="auto">Automat: doar când versetul s-a schimbat{preview ? (preview.verseShown ? " (afișat acum)" : " (nu e afișat acum)") : ""}</option>
+                        <option value="show">Afișează versetul</option>
+                        <option value="hide">Nu afișa versetul</option>
+                    </select>
+                </label>
                 <label className="wn-label">
                     Mesajul săptămânii <span className="wn-optional">opțional</span>
                     <textarea

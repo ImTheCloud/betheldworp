@@ -17,7 +17,7 @@ export async function POST(request) {
     if (payload?.confirm !== true) return NextResponse.json({ error: "not_confirmed" }, { status: 400 });
 
     try {
-        const built = await buildNewsletter(payload);
+        const built = await buildNewsletter(payload, { token: admin.token });
         if (built.error) return NextResponse.json({ error: built.error }, { status: 400 });
 
         const result = await sendWeek({

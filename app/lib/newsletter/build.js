@@ -3,7 +3,8 @@
 // exactement celui que l'admin a vu dans l'aperçu.
 
 import { loadWeek } from "./weekData";
-import { renderNewsletter } from "./render";
+import { renderNewsletter, verseKeyOf } from "./render";
+import { listDocuments } from "../firestoreRest";
 import { getBrusselsWeekRange, mondayOfWeekKey, weekKeyOf, addDaysUTC } from "../weekProgram";
 
 const MAX_MESSAGE = 4000;
@@ -29,16 +30,41 @@ export function parseOptions(payload) {
             headlineKey: String(payload?.headlineKey || "").slice(0, 200),
             subject: String(payload?.subject || "").replace(/[\r\n]+/g, " ").slice(0, 200),
             preheader: String(payload?.preheader || "").replace(/[\r\n]+/g, " ").slice(0, 300),
+            verse: ["show", "hide"].includes(payload?.verse) ? payload.verse : "auto",
         },
     };
 }
 
-export async function buildNewsletter(payload) {
+/**
+ * @param token jeton de l'admin, pour lire les envois passés (newsletter_issues)
+ */
+export async function buildNewsletter(payload, { token } = {}) {
     const parsed = parseOptions(payload);
     if (parsed.error) return parsed;
     const week = await loadWeek(parsed.weekKey);
-    const rendered = renderNewsletter(week, parsed.options);
+    const { verse } = parsed.options;
+    const showVerse = verse === "show" || (verse === "auto" && !(await verseAlreadySent(parsed.weekKey, verseKeyOf(week.verse), token)));
+    const rendered = renderNewsletter(week, { ...parsed.options, showVerse });
     return { weekKey: parsed.weekKey, week, rendered };
+}
+
+/**
+ * Le verset du mois a t il déjà été montré dans la newsletter d'une semaine
+ * précédente ? Quand l'admin change le verset, il apparaît dans la newsletter
+ * suivante, une seule fois (demande du 7 déc 2026). Les envois de la semaine
+ * même ne comptent pas : un deuxième envoi aux nouveaux abonnés garde le verset.
+ * Sans jeton ou si la lecture échoue, le verset est montré.
+ */
+async function verseAlreadySent(weekKey, key, token) {
+    if (!key || !token) return !key;
+    try {
+        const issues = await listDocuments("newsletter_issues", token);
+        return issues.some((issue) => String(issue.weekKey || issue.id || "") < weekKey &&
+            (Array.isArray(issue.history) ? issue.history : []).some((h) => h?.verseKey === key));
+    } catch (err) {
+        console.error("newsletter_issues list failed:", err);
+        return false;
+    }
 }
 
 // Une image de plusieurs mégaoctets se charge mal sur un téléphone en 4G et

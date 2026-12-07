@@ -3,7 +3,7 @@
 // Reprend le balisage de la dernière newsletter faite à la main
 // (Newsletter template/newsletter_2026-11-16.html) : tableaux, styles en
 // ligne, palette sombre fournie, et les règles de .agents/skills/newsletter-bethel :
-// nom du jour en entier, aucun séparateur, aucun verset, image une seule fois,
+// nom du jour en entier, aucun séparateur, image une seule fois,
 // texte de l'événement repris tel que l'admin l'a écrit.
 //
 // Mobile d'abord : 99 % des lecteurs ouvrent le mail sur un téléphone. Les
@@ -15,6 +15,13 @@ import { DAY_NAMES, SITE, SPECIAL_PROGRAM, dayMonth } from "./weekData";
 
 const BLUE = "#0f4c8a";
 const BANNER_DATE = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "2-digit", month: "2-digit" });
+
+/** Empreinte courte d'un verset, pour savoir s'il a déjà été envoyé. */
+export function verseKeyOf(verse) {
+    const text = String(verse?.text || "").trim();
+    if (!text) return "";
+    return crypto.createHash("sha256").update(`${String(verse.reference || "").trim()}\n${text}`).digest("hex").slice(0, 16);
+}
 
 export function escapeHtml(value) {
     return String(value ?? "")
@@ -410,10 +417,27 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 [data-ogsc] .box-msg,[data-ogsb] .box-msg{background-color:#0c2340 !important;border-color:#60a5fa !important;}
 `;
 
+// Le verset du mois (7 déc 2026) : dans une carte bleue, sous le texte de
+// début, quand il a changé depuis la dernière newsletter (build.js). Le bleu
+// du bandeau de la semaine, qui reste lisible en mode sombre.
+function verseHtml(verse) {
+    const text = String(verse?.text || "").trim().replace(/^[„“"«]+|[”"»]+$/g, "");
+    if (!text) return "";
+    const lines = text.split(/\r?\n/).map((l) => escapeHtml(l.trim())).filter(Boolean).join("<br />");
+    const reference = String(verse.reference || "").trim();
+    return `<table role="presentation" class="box-verse" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background-color:${BLUE};border-radius:14px;margin-top:20px;">
+<tr><td style="padding:20px 22px;">
+<div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:900;color:#bfdbfe;letter-spacing:1.5px;text-transform:uppercase;">Versetul lunii</div>
+<div style="font-family:Georgia,'Times New Roman',serif;font-size:18px;font-style:italic;line-height:1.6;color:#ffffff;padding-top:10px;">„${lines}”</div>
+${reference ? `<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:800;color:#bfdbfe;padding-top:10px;">${escapeHtml(reference)}</div>` : ""}
+</td></tr>
+</table>`;
+}
+
 /**
  * La newsletter complète d'une semaine.
  * @param week     résultat de loadWeek
- * @param options  { message, headlineKey, subject, preheader }
+ * @param options  { message, headlineKey, subject, preheader, showVerse }
  */
 export function renderNewsletter(week, options = {}) {
     const headline = pickHeadline(week, options.headlineKey);
@@ -421,6 +445,7 @@ export function renderNewsletter(week, options = {}) {
     const subject = String(options.subject || "").trim() || defaultSubject(week, headline);
     const preheader = String(options.preheader || "").trim() || defaultPreheader(week, headline);
     const message = paragraphs(options.message);
+    const verseBox = options.showVerse ? verseHtml(week.verse) : "";
 
     const startYear = week.monday.getUTCFullYear();
     const startDate = `${BANNER_DATE.format(week.monday)}${startYear === week.year ? "" : `/${startYear}`}`;
@@ -537,6 +562,7 @@ ${imageRow(heroImage, heroAlt)}
 <tr>
 <td class="px" style="padding:22px 32px 0;font-family:Arial,Helvetica,sans-serif;">
 ${headHtml}
+${verseBox}
 </td>
 </tr>
 
@@ -606,6 +632,8 @@ ${EVENTS_BUTTON}
         preheader,
         contentHash,
         headlineKey: headline?.key || "none",
+        // Le verset montré, gardé avec l'envoi : la semaine suivante ne le redit pas.
+        verseKey: verseBox ? verseKeyOf(week.verse) : "",
         headlineOptions: week.eventGroups.map((g) => ({ key: g.key, title: g.title, hasImage: !!g.image })),
         images: [...new Set([heroImage, ...(isSingleEvent ? [] : events.map((g) => g.image).filter(Boolean))])],
     };
