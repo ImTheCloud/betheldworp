@@ -14,7 +14,6 @@ import crypto from "node:crypto";
 import { DAY_NAMES, SITE, SPECIAL_PROGRAM, dayMonth } from "./weekData";
 
 const BLUE = "#0f4c8a";
-const BANNER_DATE = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "2-digit", month: "2-digit" });
 
 /** Empreinte courte d'un verset, pour savoir s'il a déjà été envoyé. */
 export function verseKeyOf(verse) {
@@ -447,10 +446,9 @@ export function renderNewsletter(week, options = {}) {
     const message = paragraphs(options.message);
     const verseBox = options.showVerse ? verseHtml(week.verse) : "";
 
-    const startYear = week.monday.getUTCFullYear();
-    const startDate = `${BANNER_DATE.format(week.monday)}${startYear === week.year ? "" : `/${startYear}`}`;
-    const endDate = `${BANNER_DATE.format(week.sunday)}/${week.year}`;
-    const bannerRange = `Luni ${startDate} până duminică ${endDate}`;
+    // « Luni 7 până duminică 13 decembrie », le mois en lettres (choix du 7 déc 2026).
+    const sameMonth = week.monday.getUTCMonth() === week.sunday.getUTCMonth();
+    const bannerRange = `Luni ${sameMonth ? week.monday.getUTCDate() : dayMonth(week.monday)} până duminică ${dayMonth(week.sunday)}`;
     const heroImage = headline?.image || `${SITE}/images/landing_page/drone.jpg`;
     const heroAlt = headline ? headline.title : "Biserica Bethel Dworp";
 
