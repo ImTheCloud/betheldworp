@@ -421,7 +421,7 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 // du bandeau de la semaine, qui reste lisible en mode sombre.
 // Le verset change à chaque Cina Domnului, le dimanche (phrase choisie par
 // Claudiu le 7 déc 2026).
-const VERSE_INTRO = "Odată cu Cina Domnului de duminică, am primit un nou verset pentru această lună.";
+const VERSE_INTRO = "Odată cu Cina Domnului de duminică, schimbăm versetul lunii.";
 
 function verseHtml(verse) {
     const text = String(verse?.text || "").trim().replace(/^[„“"«]+|[”"»]+$/g, "");
