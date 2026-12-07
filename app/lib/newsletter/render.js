@@ -419,6 +419,10 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 // Le verset du mois (7 déc 2026) : dans une carte bleue, sous le texte de
 // début, quand il a changé depuis la dernière newsletter (build.js). Le bleu
 // du bandeau de la semaine, qui reste lisible en mode sombre.
+// Le verset change à chaque Cina Domnului, le dimanche (phrase choisie par
+// Claudiu le 7 déc 2026).
+const VERSE_INTRO = "Odată cu Cina Domnului de duminică, am primit un nou verset pentru această lună.";
+
 function verseHtml(verse) {
     const text = String(verse?.text || "").trim().replace(/^[„“"«]+|[”"»]+$/g, "");
     if (!text) return "";
@@ -427,6 +431,7 @@ function verseHtml(verse) {
     return `<table role="presentation" class="box-verse" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background-color:${BLUE};border-radius:14px;margin-top:20px;">
 <tr><td style="padding:20px 22px;">
 <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:900;color:#bfdbfe;letter-spacing:1.5px;text-transform:uppercase;">Versetul lunii</div>
+<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#dbeafe;padding-top:8px;">${escapeHtml(VERSE_INTRO)}</div>
 <div style="font-family:Georgia,'Times New Roman',serif;font-size:18px;font-style:italic;line-height:1.6;color:#ffffff;padding-top:10px;">„${lines}”</div>
 ${reference ? `<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:800;color:#bfdbfe;padding-top:10px;">${escapeHtml(reference)}</div>` : ""}
 </td></tr>
