@@ -8,6 +8,7 @@ import { isOptedOut, optOut, optIn } from "../../lib/tracking";
 import "./privacy.css";
 
 const CONTACT = "info@betheldworp.be";
+const DEV_CONTACT = "info@claudiudev.be";
 
 // Les sections suivent l'ordre dans lequel un visiteur se pose les questions :
 // ce qu'il nous a donné, ce qu'on mesure, à qui ça va, et comment reprendre
@@ -69,6 +70,7 @@ export default function PrivacyPage() {
                     <h2 className="privacy-h2">{t("s8t")}</h2>
                     <p className="privacy-body">{t("s8b")}</p>
                     <a className="privacy-mail" href={`mailto:${CONTACT}`}>{CONTACT}</a>
+                    <a className="privacy-mail" href={`mailto:${DEV_CONTACT}`}>{DEV_CONTACT}</a>
                 </section>
 
                 <div className="privacy-back">
