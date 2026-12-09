@@ -70,7 +70,7 @@ export default function Footer() {
     const phoneDisplay = "+32 488 29 70 15";
     const phoneHref = "+32488297015";
 
-    const devEmail = "claudiu.dev@outlook.com";
+    const devEmail = "info@claudiudev.be";
     const mailSubject = "Bethel Dworp";
 
     return (

@@ -54,10 +54,10 @@ export default function Error({ reset }) {
                             <br />
                             Si le problème persiste, contacte-nous :{" "}
                             <a
-                                href="mailto:claudiu.dev@outlook.com"
+                                href="mailto:info@claudiudev.be"
                                 style={{ color: "#1f66ff", textDecoration: "none", fontWeight: 800 }}
                             >
-                                claudiu.dev@outlook.com
+                                info@claudiudev.be
                             </a>
                         </div>
                     </div>
