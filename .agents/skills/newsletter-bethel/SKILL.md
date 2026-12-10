@@ -33,7 +33,6 @@ Voici le programme récurrent (ne change quasi jamais) :
 | **Lundi (LUN)** | 20:00 – 21:30 | Seară de Tineret și Adolescenți |
 | **Marți (MAR)** | 10:00 – 14:00 | Zi de post și mijlocire |
 | **Marți (MAR)** | 20:00 – 21:30 | Seară de rugăciune |
-| **Marți (MAR)** | 20:00 – 21:30 | Repetiție Orchestră (la subsol, séparée de la soirée de prière) |
 | **Miercuri (MIE)** | 20:00 – 21:30 | Repetiția corului mixt |
 | **Joi (JOI)** | 20:00 – 21:30 | Repetiția corului bărbătesc |
 | **Vineri (VIN)** | 20:00 – 21:30 | Seară de rugăciune |
@@ -129,7 +128,7 @@ Depuis novembre 2026, le programme hebdomadaire du site affiche un statut sur ch
 | **MODIFICAT** | Titre ou heure changés pour une autre raison | `chip-s` vert, pastille `MODIFICAT` à côté de l'heure, note courte qui dit ce qui change (ex. `În locul serii de tineret`) |
 | **PROGRAM SPECIAL** (ex-Extra) | Réunion qui n'existe pas d'habitude (ex. un culte un jeudi), en plus du programme | `chip-s` vert, pastille `PROGRAM SPECIAL` à côté de l'heure |
 | **EVENIMENT** (2e événement) | Deux événements dans le même programme (ex. Cina Domnului et bénédiction des enfants le même dimanche matin) | Une seule ligne dans le calendrier : l'**événement principal**. Le second n'a pas de ligne, il est annoncé après le calendrier (« Tot în această săptămână »). Ce n'est **jamais** un Program special. Même règle sur le site : une seule carte dans le programme de la semaine, mais le résumé « Schimbări și evenimente » liste aussi le second (et un troisième) juste sous le principal ; le calendrier du mois montre les deux, le principal en premier |
-| **NOU** | Activité qui entre dans le programme régulier (ex. orchestre, novembre 2026) | `chip-s` vert, pastille `NOU` à côté de l'heure, **uniquement la première semaine** |
+| **NOU** | Activité qui entre dans le programme régulier (nouvelle activité hebdomadaire) | `chip-s` vert, pastille `NOU` à côté de l'heure, **uniquement la première semaine** |
 
 **Pastille à côté de l'heure** (même ligne que l'heure, donc aucune hauteur en plus sur mobile). Exemple pour `NOU`, voir `newsletter_2026-11-16.html` :
 
@@ -183,12 +182,11 @@ Depuis novembre 2026, le programme hebdomadaire du site affiche un statut sur ch
 
 5. **Style d'écriture propre, naturel et sans clichés ("cu căldură", etc.)** :
    - Ne **JAMAIS** utiliser des expressions lourdes ou clichées comme *"cu căldură"* (*"vă invităm cu căldură"*, *"invitați cu căldură"*).
-   - Utiliser des formulations simples et directes : *"vă invităm să participați"*, *"vă așteptăm cu drag"*, *"toți cei care cântă la un instrument sunt invitați să participe"*.
+   - Utiliser des formulations simples et directes : *"vă invităm să participați"*, *"vă așteptăm cu drag"*.
 
 6. **Activités se déroulant pendant le culte / la soirée de prière habituelle** :
    - Si une activité spéciale **ponctuelle** (ex: adunare administrativă) a lieu pendant le programme du soir habituel, ce n'est **PAS** un "Program Extra" distinct.
    - Ne pas dupliquer le bloc horaire : présenter le créneau unique en précisant que l'activité a lieu dans le cadre de la soirée de l'église.
-   - **Exception : la répétition d'orchestre du mardi** fait partie du programme hebdomadaire depuis le 17 novembre 2026. Elle a sa propre ligne dans le calendrier (`Repetiție Orchestră`, `chip-n`), juste après `Seară de rugăciune` du mardi soir.
 
 7. **Pas de retour sur les anciens événements ou verset du mois déjà annoncé** :
    - Ne **PAS** répéter le "Versetul lunii" ou des annonces passées si elles ont déjà été communiquées dans une newsletter précédente.
@@ -338,7 +336,6 @@ Avant d'envoyer, vérifier :
 | Protest Samson | `https://www.betheldworp.be/images/events/ProtestSamson.jpeg` | Protest Familia Samson |
 | Simion Buzduga | `https://www.betheldworp.be/images/events/SimionBuzduga.png` | Visite fr. Simion |
 | Orchestra Elim Bruxelles | `https://www.betheldworp.be/images/events/OrchestraElimBruxelles.jpg` | Visite / concert Orchestra Elim Bruxelles |
-| Orchestre de l'église | `https://www.betheldworp.be/images/events/Orchestra.jpg` | Répétition d'orchestre du mardi |
 
 ---
 

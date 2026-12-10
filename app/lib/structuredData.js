@@ -31,10 +31,10 @@ const NAMES = {
 };
 
 const ABOUT = {
-    ro: "Biserică penticostală română din Dworp (Beersel), la sud de Bruxelles. Serviciile se țin în limba română. Serviciu divin duminica la 10:00 și la 18:00, seri de rugăciune, tineret, coruri, orchestră și program pentru copii în timpul săptămânii.",
-    fr: "Église pentecôtiste roumaine à Dworp (Beersel), au sud de Bruxelles. Les cultes ont lieu en roumain. Culte le dimanche à 10h et à 18h, soirées de prière, jeunesse, chorales, orchestre et programme pour enfants en semaine.",
-    nl: "Roemeense pinksterkerk in Dworp (Beersel), ten zuiden van Brussel. De diensten zijn in het Roemeens. Eredienst op zondag om 10u en 18u, gebedsavonden, jongeren, koren, orkest en kinderprogramma tijdens de week.",
-    en: "Romanian Pentecostal church in Dworp (Beersel), south of Brussels. Services are held in Romanian. Sunday services at 10:00 and 18:00, with prayer evenings, youth, choirs, orchestra and a children's program during the week.",
+    ro: "Biserică penticostală română din Dworp (Beersel), la sud de Bruxelles. Serviciile se țin în limba română. Serviciu divin duminica la 10:00 și la 18:00, seri de rugăciune, tineret, coruri și program pentru copii în timpul săptămânii.",
+    fr: "Église pentecôtiste roumaine à Dworp (Beersel), au sud de Bruxelles. Les cultes ont lieu en roumain. Culte le dimanche à 10h et à 18h, soirées de prière, jeunesse, chorales et programme pour enfants en semaine.",
+    nl: "Roemeense pinksterkerk in Dworp (Beersel), ten zuiden van Brussel. De diensten zijn in het Roemeens. Eredienst op zondag om 10u en 18u, gebedsavonden, jongeren, koren en kinderprogramma tijdens de week.",
+    en: "Romanian Pentecostal church in Dworp (Beersel), south of Brussels. Services are held in Romanian. Sunday services at 10:00 and 18:00, with prayer evenings, youth, choirs and a children's program during the week.",
 };
 
 // Programme hebdomadaire, repris de app/sections/WeeklyProgram.jsx. Juillet et

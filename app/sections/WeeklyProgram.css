@@ -93,16 +93,21 @@
     overflow: hidden;
 }
 
-/* Dix créneaux par semaine : cinq colonnes sur grand écran (deux rangées
-   pleines, lundi à mardi soir puis mercredi à dimanche), deux colonnes sur
-   tablette et téléphone (cinq rangées pleines). Aucune carte ne reste seule. */
+/* Neuf créneaux par semaine : trois colonnes sur grand écran (trois rangées
+   pleines), deux colonnes sur tablette et téléphone. */
 .program-grid {
     --program-gap: 16px;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--program-gap);
     margin-bottom: 0;
     align-items: stretch;
+}
+
+/* Une carte « Extra » en plus laisse une carte seule sur la dernière rangée :
+   elle se place au milieu. */
+.program-grid > .program-card:last-child:nth-child(3n + 1) {
+    grid-column: 2 / 3;
 }
 
 .program-card {
@@ -561,8 +566,12 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    /* Une semaine avec une carte « Extra » donne un nombre impair : la
-       dernière prend alors toute la largeur plutôt que de rester seule. */
+    .program-grid > .program-card:last-child:nth-child(3n + 1) {
+        grid-column: auto;
+    }
+
+    /* Avec un nombre impair de cartes, la dernière prend toute la largeur
+       plutôt que de rester seule. */
     .program-grid > .program-card:last-child:nth-child(odd) {
         grid-column: 1 / -1;
     }

@@ -17,12 +17,11 @@ const WEEK_STORAGE_KEY = "bethel:program-week";
 // Quelle réponse de la FAQ décrit quel créneau du programme. Les deux services
 // du dimanche renvoient à la même réponse, qui traite la journée entière.
 // On passe par la clé de la question plutôt que par sa position dans la liste :
-// insérer une question (l'orchestre du mardi) ne décale ainsi aucun renvoi.
+// insérer ou retirer une question ne décale ainsi aucun renvoi.
 const FAQ_KEY_BY_DAY = {
     mon: "q1",
     tue_fast: "q2",
     tue: "q3",
-    tue_orch: "orch",
     wed: "q4",
     thu: "q5",
     fri: "q6",
@@ -42,15 +41,6 @@ function resolveFaqKeyForTitle(title) {
     if (!title) return null;
     const norm = normalizeActivityTitle(title);
     if (!norm) return null;
-
-    // Orchestră -> FAQ orchestre (tue_orch). Testé en premier : un titre comme
-    // « Seară de rugăciune și repetiție de orchestră » parle d'abord de l'orchestre.
-    if (
-        norm.includes("orchestr") ||
-        norm.includes("orkest")
-    ) {
-        return "orch";
-    }
 
     // Cor bărbătesc -> FAQ thu
     if (
@@ -252,7 +242,6 @@ export default function Program() {
         { key: "q1", q: `${t("faq_q1_day")} · ${t("faq_q1_title")}`, a: t("faq_q1_body") },
         { key: "q2", q: `${t("faq_q2_day")} · ${t("faq_q2_title")}`, a: t("faq_q2_body") },
         { key: "q3", q: `${t("faq_q3_day")} · ${t("faq_q3_title")}`, a: t("faq_q3_body") },
-        { key: "orch", q: `${t("faq_orch_day")} · ${t("faq_orch_title")}`, a: t("faq_orch_body") },
         { key: "q4", q: `${t("faq_q4_day")} · ${t("faq_q4_title")}`, a: t("faq_q4_body") },
         { key: "q5", q: `${t("faq_q5_day")} · ${t("faq_q5_title")}`, a: t("faq_q5_body") },
         { key: "q6", q: `${t("faq_q6_day")} · ${t("faq_q6_title")}`, a: t("faq_q6_body") },
@@ -316,7 +305,6 @@ export default function Program() {
         { day: t("day_mon"), id: "mon", times: ["20:00-21:30"], title: t("act_mon") },
         { day: t("day_tue"), id: "tue_fast", times: ["10:00-14:00"], title: t("act_tue_fast") },
         { day: t("day_tue"), id: "tue", times: ["20:00-21:30"], title: t("act_tue") },
-        { day: t("day_tue"), id: "tue_orch", times: ["20:00-21:30"], title: t("act_tue_orch") },
         { day: t("day_wed"), id: "wed", times: ["20:00-21:30"], title: t("act_wed") },
         { day: t("day_thu"), id: "thu", times: ["20:00-21:30"], title: t("act_thu") },
         { day: t("day_fri"), id: "fri", times: ["20:00-21:30"], title: t("act_fri") },

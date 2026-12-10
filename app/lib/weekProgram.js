@@ -13,7 +13,6 @@ export const PROGRAM_SLOTS = [
     { id: "mon", dayIndex: 0, times: ["20:00-21:30"] },
     { id: "tue_fast", dayIndex: 1, times: ["10:00-14:00"] },
     { id: "tue", dayIndex: 1, times: ["20:00-21:30"] },
-    { id: "tue_orch", dayIndex: 1, times: ["20:00-21:30"] },
     { id: "wed", dayIndex: 2, times: ["20:00-21:30"] },
     { id: "thu", dayIndex: 3, times: ["20:00-21:30"] },
     { id: "fri", dayIndex: 4, times: ["20:00-21:30"] },

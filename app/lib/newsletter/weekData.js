@@ -29,7 +29,6 @@ const NEWSLETTER_TITLES = {
     mon: "Seară de Tineret și Adolescenți",
     tue_fast: "Zi de post și mijlocire",
     tue: "Seară de rugăciune",
-    tue_orch: "Repetiție Orchestră",
     wed: "Repetiția corului mixt",
     thu: "Repetiția corului bărbătesc",
     fri: "Seară de rugăciune",
@@ -136,10 +135,9 @@ export async function loadWeek(weekKey, { withSequel = true } = {}) {
     }));
 
     const dateMetaById = buildDateMeta(monday);
-    const { cards: computed } = computeProgramCards({
+    const { cards } = computeProgramCards({
         items, dateMetaById, override, eventsMap, t, lang: "ro", roTitles: RO_SITE_TITLES,
     });
-    const cards = computed.map((c) => orchestraOffTuesday(weekKey, c));
 
     // Événements de la semaine : ceux qu'un créneau désigne, et ceux dont la
     // date tombe dans la semaine sans être rattachés à aucun créneau (un
@@ -200,8 +198,8 @@ export async function loadWeek(weekKey, { withSequel = true } = {}) {
         const firstISO = e.dateEvent < mondayISO ? mondayISO : e.dateEvent;
         const dayIndex = Math.round((new Date(`${firstISO}T12:00:00Z`) - monday) / 86400000);
 
-        // Un événement qui porte le nom d'un créneau du même jour (la répétition
-        // d'orchestre du mardi, créée aussi comme événement) n'ajoute pas de
+        // Un événement qui porte le nom d'un créneau du même jour (une
+        // répétition de chorale créée aussi comme événement) n'ajoute pas de
         // ligne : il donne seulement sa photo et son texte au créneau.
         const wanted = normalizeActivityTitle(e.title);
         const twin = rows.find((r) => r.dayIndex === dayIndex && !r.eventId && r.status !== "cancelled" && r.status !== "movedFrom" &&
@@ -303,19 +301,6 @@ export async function loadWeek(weekKey, { withSequel = true } = {}) {
         nextDays,
         verse: { reference: pickRo(verseDoc?.reference), text: pickRo(verseDoc?.text) },
     };
-}
-
-// Depuis le 7 déc 2026, la répétition d'orchestre n'a plus lieu le mardi, et
-// son nouveau jour n'est pas encore fixé. Seule la newsletter le dit pour
-// l'instant (le site sera changé quand le jour sera connu) : le créneau
-// habituel du mardi y apparaît annulé, avec l'explication. Un changement
-// saisi dans Program Overrides pour ce créneau garde la priorité.
-const ORCHESTRA_OFF_TUESDAY_FROM = "2026-W50";
-const ORCHESTRA_NOTE = "Repetiția orchestrei nu mai are loc marțea. Vă vom anunța în curând noua zi.";
-
-function orchestraOffTuesday(weekKey, card) {
-    if (card.id !== "tue_orch" || card.status !== "normal" || weekKey < ORCHESTRA_OFF_TUESDAY_FROM) return card;
-    return { ...card, status: "cancelled", adminNote: ORCHESTRA_NOTE, inSummary: true };
 }
 
 /**

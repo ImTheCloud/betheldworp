@@ -19,7 +19,6 @@ const AFFECT_OPTIONS = [
     { id: "mon", label: "Monday" },
     { id: "tue_fast", label: "Tuesday (Fasting)" },
     { id: "tue", label: "Tuesday (Evening)" },
-    { id: "tue_orch", label: "Tuesday (Orchestra)" },
     { id: "wed", label: "Wednesday" },
     { id: "thu", label: "Thursday" },
     { id: "fri", label: "Friday" },
@@ -29,7 +28,7 @@ const AFFECT_OPTIONS = [
 ];
 
 // Days offset from Monday (ISO week start) for each program slot
-const DAY_OFFSET = { mon: 0, tue_fast: 1, tue: 1, tue_orch: 1, wed: 2, thu: 3, fri: 4, sat: 5, sun_am: 6, sun_pm: 6 };
+const DAY_OFFSET = { mon: 0, tue_fast: 1, tue: 1, wed: 2, thu: 3, fri: 4, sat: 5, sun_am: 6, sun_pm: 6 };
 
 function pad2(n) { return String(n).padStart(2, "0"); }
 
