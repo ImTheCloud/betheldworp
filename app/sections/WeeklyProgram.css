@@ -566,14 +566,9 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    /* La dernière carte garde sa taille normale, même seule sur sa rangée. */
     .program-grid > .program-card:last-child:nth-child(3n + 1) {
         grid-column: auto;
-    }
-
-    /* Avec un nombre impair de cartes, la dernière prend toute la largeur
-       plutôt que de rester seule. */
-    .program-grid > .program-card:last-child:nth-child(odd) {
-        grid-column: 1 / -1;
     }
 
     .program-card {
