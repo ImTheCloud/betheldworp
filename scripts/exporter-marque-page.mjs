@@ -1,6 +1,6 @@
 /**
  * Le marque page de Bethel Dworp, en roumain, au format Vistaprint (51 x 152 mm, recto verso), sur fond blanc.
- * Recto : la flamme, le nom de l'église, Efeseni 6:24, le grand QR code du site, www.betheldworp.be et l'adresse.
+ * Recto : la flamme, le nom de l'église, « Salutul bisericii noastre » avec Efeseni 6:23 et 24, le QR code du site, www.betheldworp.be et l'adresse.
  * Verso : le grand titre, le programme du lundi au dimanche avec l'heure de début et de fin, et le petit QR code de la newsletter.
  * Le programme et l'adresse viennent du site (app/sections/WeeklyProgram.jsx). Les couleurs aussi : bleu nuit #0a2a43, bleu #164678.
  * PNG avec 1,5 mm de fonds perdus pour l'atelier Vistaprint, PDF pour un autre imprimeur, aperçu PNG au format fini.
@@ -18,11 +18,10 @@ const NUIT = '#0a2a43', BLEU = '#164678', ROUGE = '#9f1d1d', DOUX = '#56677a', T
 const SERIF = "'Hoefler Text','Baskerville',Georgia,serif";
 const SANS = "-apple-system,'Helvetica Neue',sans-serif";
 const verset = '„Harul să fie cu toți cei ce iubesc pe Domnul nostru Isus Hristos în curăție. Amin.”';
-const reference = 'Efeseni 6:24';
 // Le programme du site, du lundi au dimanche : le début, la fin et le nom de chaque rendez vous.
 const semaine = [
   ['Luni', [['20:00', '21:30', 'Seară de tineret și adolescenți']]],
-  ['Marți', [['10:00', '14:00', 'Zi de post și mijlocire'], ['20:00', '21:30', 'Seară de rugăciune'], ['20:00', '21:30', 'Repetiție orchestră']]],
+  ['Marți', [['10:00', '14:00', 'Zi de post și mijlocire'], ['20:00', '21:30', 'Seară de rugăciune']]],
   ['Miercuri', [['20:00', '21:30', 'Repetiție cor mixt']]],
   ['Joi', [['20:00', '21:30', 'Repetiție cor bărbătesc']]],
   ['Vineri', [['20:00', '21:30', 'Seară de rugăciune']]],
@@ -57,23 +56,7 @@ const qrNewsletter = svg('design/marque-page/qr-newsletter.svg');
 const interieur = `position:absolute;inset:${BORD}mm`;
 const filet = (marge) => `<span style="display:block;width:8mm;height:.3mm;background:${ROUGE};margin:${marge}"></span>`;
 
-rendre('marque-page-recto', `
-  <div style="${interieur};display:flex;flex-direction:column;align-items:center;text-align:center;padding:10mm 2.8mm 7mm">
-    <img src="${url('public/icon.png')}" style="height:17mm;display:block">
-    <p style="margin-top:5mm;font-size:2.4mm;letter-spacing:.22em;text-transform:uppercase;color:${DOUX}">Biserica Penticostală</p>
-    <p style="margin-top:1.5mm;font-size:9.6mm;letter-spacing:.06em;line-height:1">BETHEL</p>
-    <p style="margin-top:1mm;font-size:3.6mm;letter-spacing:.42em;padding-left:.42em;color:${NUIT}">DWORP</p>
-    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center">
-    ${filet('0')}
-    <p style="margin-top:5mm;font-size:4.35mm;font-style:italic;line-height:1.34;text-wrap:balance">${verset}</p>
-    <p style="margin-top:3mm;font-size:2.5mm;letter-spacing:.14em;text-transform:uppercase;color:${DOUX}">${reference}</p>
-    </div>
-    <div style="width:21mm;height:21mm">${qrSite}</div>
-    <p style="margin-top:2.4mm;font-size:2.9mm;letter-spacing:.04em">www.betheldworp.be</p>
-    <p style="margin-top:.8mm;font-size:2.2mm;color:${DOUX}">${adresse}</p>
-  </div>`, SERIF);
-
-// La variante aux deux versets phares de l'église, ceux que l'on confie aux invités. La référence n'est écrite qu'une fois.
+// Les deux versets phares de l'église, ceux que l'on confie aux invités. La référence n'est écrite qu'une fois.
 const verset23 = '„Pace fraților și dragoste împreună cu credința, din partea lui Dumnezeu Tatăl și din partea Domnului Isus Hristos!”';
 const citation = (texte, marge) => `<p style="margin-top:${marge};font-size:3.65mm;font-style:italic;line-height:1.34;text-wrap:balance">${texte}</p>`;
 const petit = (texte, marge) => `<p style="margin-top:${marge};font-size:2.3mm;letter-spacing:.14em;text-transform:uppercase;color:${DOUX}">${texte}</p>`;
@@ -96,6 +79,7 @@ rendre('marque-page-deux-versets-recto', `
     <p style="margin-top:.8mm;font-size:2.2mm;color:${DOUX}">${adresse}</p>
   </div>`, SERIF);
 
+// Les jours se partagent la hauteur libre jusqu'au bloc de la newsletter.
 // Une ligne : le jour, puis l'heure de début et de fin en bleu, et le rendez vous dessous.
 const ligne = (jour, [debut, fin, quoi]) => `<div style="display:grid;grid-template-columns:12.4mm 1fr;column-gap:1.6mm;align-items:baseline">
   <span style="font-size:2.7mm;font-weight:700;color:${BLEU}">${jour}</span>
@@ -106,7 +90,7 @@ rendre('marque-page-verso', `
   <div style="${interieur};display:flex;flex-direction:column;padding:8.5mm 3mm 6mm">
     <p style="font-family:${SERIF};text-align:center;font-size:5.6mm;line-height:1.08">Programul<br>săptămânal</p>
     ${filet('3mm auto 1.5mm')}
-    <div>${semaine.map(([jour, liste], rang) => `<div style="padding:1.45mm 0;${rang ? `border-top:.2mm solid ${TRAIT};` : ''}display:grid;gap:1.25mm">${liste.map((rdv, i) => ligne(i ? '' : jour, rdv)).join('')}</div>`).join('')}</div>
+    <div style="flex:1;display:flex;flex-direction:column">${semaine.map(([jour, liste], rang) => `<div style="flex:1 1 auto;padding:1.45mm 0;${rang ? `border-top:.2mm solid ${TRAIT};` : ''}display:grid;align-content:center;gap:1.25mm">${liste.map((rdv, i) => ligne(i ? '' : jour, rdv)).join('')}</div>`).join('')}</div>
     <div style="margin-top:auto;display:flex;align-items:center;gap:2.6mm;padding-top:3mm;border-top:.2mm solid ${TRAIT}">
       <div style="flex:none;width:13mm;height:13mm">${qrNewsletter}</div>
       <div><p style="font-size:2.7mm;font-weight:700;color:${BLEU}">Newsletter</p><p style="margin-top:.5mm;font-size:2.3mm;line-height:1.35">Primește programul, noutățile și evenimentele viitoare pe e-mail.</p></div>
