@@ -1,5 +1,37 @@
 # Passage de Combell à Infomaniak : nom de domaine et adresse mail
 
+## État final : migration terminée vers OVH le 16 décembre 2026
+
+**Infomaniak a été abandonné** (domaines `.be` en maintenance chez eux). Le domaine et la boîte mail sont chez **OVH**, le site reste chez Vercel. Le reste de ce document est le plan d'origine, gardé comme historique : ne plus le suivre.
+
+| Élément | Où c'est |
+|---|---|
+| Domaine | OVH, serveurs DNS `dns17.ovh.net` et `ns17.ovh.net` |
+| Boîte `info@betheldworp.be` | OVH Zimbra Starter, 15 Go, comprise avec le domaine. Webmail : `https://webmail.mail.ovh.net` |
+| Réglages des appareils | IMAP `imap.mail.ovh.net` port 993 SSL, SMTP `smtp.mail.ovh.net` port 465 SSL, identifiant `info@betheldworp.be` |
+| Formulaire de contact | EmailJS, service `service_n0f67gm`, SMTP OVH ci-dessus |
+| Newsletter | Brevo, mêmes enregistrements qu'avant, domaine toujours authentifié |
+
+Zone DNS chez OVH :
+
+| Nom | Type | Valeur |
+|---|---|---|
+| `@` | A | `216.198.79.1` |
+| `www` | CNAME | `b6baa5de772ed60a.vercel-dns-017.com.` |
+| `@` | MX | `1 mx0`, `5 mx1`, `50 mx2`, `100 mx3`, tous en `.mail.ovh.net.` |
+| `@` | TXT | `v=spf1 include:mx.ovh.com ~all` |
+| `@` | TXT | `brevo-code:135f75a5f17e723f1df4844eef35de43` |
+| `_dmarc` | TXT | `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` |
+| `brevo1._domainkey`, `brevo2._domainkey` | CNAME | `b1` et `b2` en `.betheldworp-be.dkim.brevo.com.` |
+| `ovhmo-selector-1._domainkey` | CNAME | `ovhmo-selector-1._domainkey.5267082.cl.dkim.mail.ovh.net.` |
+| `ovhmo-selector-2._domainkey` | CNAME | `ovhmo-selector-2._domainkey.5267083.cl.dkim.mail.ovh.net.` |
+| `_autodiscover._tcp` | SRV | `0 0 443 autodiscover.mail.ovh.net.` |
+| `ovh-zimbra-4kcnd6do` | CNAME | `ovh.com.` (preuve de propriété) |
+
+Testé le 16/12/2026 : site en ligne, 89 anciens mails recopiés, formulaire reçu, réponse reçue, MX, SRV, SPF et DKIM validés par le diagnostic OVH. Combell n'apparaît plus dans les réglages. Ne pas fermer le compte Combell : `footballsanci.be` y est encore.
+
+---
+
 État relevé le 17 novembre 2026. À relire avant de commencer : chaque valeur ci-dessous a été vérifiée ce jour-là (DNS interrogé directement sur les serveurs de Combell, compte Brevo, projet Vercel).
 
 **Échéance : le nom de domaine `betheldworp.be` expire le 17 décembre 2026 chez Combell.** Le transfert vers Infomaniak doit être fini avant. Un domaine expiré part en quarantaine et sa récupération coûte cher (environ 100 €). Viser un lancement du transfert fin novembre.
