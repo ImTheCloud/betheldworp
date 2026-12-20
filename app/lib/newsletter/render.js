@@ -47,7 +47,7 @@ function timesHtml(labels) {
 // des événements sur le site.
 export const GREETING = "Pacea Domnului, dragi frați și surori,";
 
-const INTRO = "Vă împărtășim cu bucurie programul acestei săptămâni.";
+const INTRO = "Mai jos găsiți programul bisericii pentru săptămâna care urmează, cu toate zilele și orele de întâlnire. Să rămânem aproape de Domnul și unii de alții în rugăciune, părtășie și închinare.";
 const INTRO_DETAILS = "Detaliile despre evenimente le găsiți mai jos în acest e-mail, după calendar.";
 const INTRO_END = "Vă așteptăm cu drag să fim împreună în Casa Domnului!";
 
