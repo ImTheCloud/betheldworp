@@ -293,13 +293,10 @@
 .program-card--cancelled .program-activity,
 .program-card--movedFrom .program-activity {
     color: rgba(10, 42, 67, 0.45);
-    text-decoration: line-through;
-    text-decoration-thickness: 1.5px;
 }
 
 .program-card--cancelled .program-timeLine,
 .program-card--movedFrom .program-timeLine {
-    text-decoration: line-through;
     background: transparent;
     color: rgba(10, 42, 67, 0.45);
     border: 1px solid rgba(10, 42, 67, 0.12);
