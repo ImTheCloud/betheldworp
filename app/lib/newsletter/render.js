@@ -93,12 +93,12 @@ function capitalizeMonth(s) {
 //   ANUNȚ      bleu   événement, invité ou annonce (ex. la chorale partie à Graz)
 
 const BADGES = {
-    moved: { label: "MUTAT", cls: "badge-mut", bg: "#fcf1da", border: "#f0c76a", color: "#92600a" },
-    changed: { label: "MODIFICAT", cls: "badge-mut", bg: "#fcf1da", border: "#f0c76a", color: "#92600a" },
-    extra: { label: "PROGRAM SPECIAL", cls: "badge-nou", bg: "#e3f5e9", border: "#86efac", color: "#15803d" },
-    event: { label: "ANUNȚ", cls: "badge-ev", bg: "#dde9fb", border: "#93b4ef", color: "#0f4c8a" },
-    cancelled: { label: "ANULAT", cls: "badge-an", bg: "#fdecec", border: "#f3b4b4", color: "#b91c1c" },
-    movedFrom: { label: "ANULAT", cls: "badge-an", bg: "#fdecec", border: "#f3b4b4", color: "#b91c1c" },
+    moved: { label: "MUTAT", cls: "badge-mut", bg: "#f1f5f9", border: "#f0c76a", color: "#92600a" },
+    changed: { label: "MODIFICAT", cls: "badge-mut", bg: "#f1f5f9", border: "#f0c76a", color: "#92600a" },
+    extra: { label: "PROGRAM SPECIAL", cls: "badge-nou", bg: "#f1f5f9", border: "#86efac", color: "#15803d" },
+    event: { label: "ANUNȚ", cls: "badge-ev", bg: "#f1f5f9", border: "#93b4ef", color: "#0f4c8a" },
+    cancelled: { label: "ANULAT", cls: "badge-an", bg: "#f1f5f9", border: "#f3b4b4", color: "#b91c1c" },
+    movedFrom: { label: "ANULAT", cls: "badge-an", bg: "#f1f5f9", border: "#f3b4b4", color: "#b91c1c" },
 };
 
 function badge(status) {
@@ -122,10 +122,10 @@ const RULE = "#cbd5e1";
 //   rouge  annulé (y compris le jour de départ d'un déplacement)
 const CHIPS = {
     n: { cls: "chip-n", bg: "#f1f5f9", border: "#e2e8f0", lbl: "#64748b", num: "#0f172a", time: "#475569", timeCls: "t-time", title: "#0f172a", titleCls: "t-head" },
-    s: { cls: "chip-s", bg: "#dcfce7", border: "#86efac", lbl: "#16a34a", num: "#16a34a", time: "#15803d", timeCls: "t-added", title: "#15803d", titleCls: "t-added" },
-    e: { cls: "chip-e", bg: "#dde9fb", border: "#93b4ef", lbl: "#0f4c8a", num: "#0f4c8a", time: "#0f4c8a", timeCls: "t-event", title: "#0f4c8a", titleCls: "t-event" },
-    m: { cls: "chip-m", bg: "#fcf1da", border: "#f0c76a", lbl: "#92600a", num: "#92600a", time: "#92600a", timeCls: "t-moved", title: "#92600a", titleCls: "t-moved" },
-    c: { cls: "chip-c", bg: "#fee2e2", border: "#fca5a5", lbl: "#dc2626", num: "#dc2626", time: "#dc2626", timeCls: "t-cancel", title: "#dc2626", titleCls: "t-cancel" },
+    s: { cls: "chip-s", bg: "#f1f5f9", border: "#86efac", lbl: "#16a34a", num: "#16a34a", time: "#15803d", timeCls: "t-added", title: "#15803d", titleCls: "t-added" },
+    e: { cls: "chip-e", bg: "#f1f5f9", border: "#93b4ef", lbl: "#0f4c8a", num: "#0f4c8a", time: "#0f4c8a", timeCls: "t-event", title: "#0f4c8a", titleCls: "t-event" },
+    m: { cls: "chip-m", bg: "#f1f5f9", border: "#f0c76a", lbl: "#92600a", num: "#92600a", time: "#92600a", timeCls: "t-moved", title: "#92600a", titleCls: "t-moved" },
+    c: { cls: "chip-c", bg: "#f1f5f9", border: "#fca5a5", lbl: "#dc2626", num: "#dc2626", time: "#dc2626", timeCls: "t-cancel", title: "#dc2626", titleCls: "t-cancel" },
 };
 
 function chipKind(status) {
@@ -154,7 +154,7 @@ function dayRow(kind, day, isLast, content, { cls = "", valign = "top", style = 
 </tr>`;
 }
 
-// Une ligne : l'heure et la pastille, puis le titre, puis la note.
+// Une ligne : le titre, puis l'heure et la pastille, puis la note.
 // La pastille suit l'heure, toujours courte : après le titre, elle passait à la
 // ligne sur téléphone.
 function calendarRow(day, row, isLast) {
@@ -164,12 +164,12 @@ function calendarRow(day, row, isLast) {
 
     // Plusieurs événements au même créneau : une puce chacun.
     const names = [row.title, ...(row.alsoTitles || [])];
-    const title = names.map((x) => `<div class="${c.titleCls}" style="font-size:15px;color:${c.title};font-weight:700;line-height:1.45;padding-top:2px;">${names.length > 1 ? "&bull;&nbsp;" : ""}${escapeHtml(x)}</div>`).join("");
+    const title = names.map((x, i) => `<div class="${c.titleCls}" style="font-size:15px;color:${c.title};font-weight:700;line-height:1.45;${i ? "padding-top:2px;" : ""}">${names.length > 1 ? "&bull;&nbsp;" : ""}${escapeHtml(x)}</div>`).join("");
     const times = row.times.length
         ? `<span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${timesHtml(row.times)}</span>`
         : "";
     const time = times || tag
-        ? `<div class="${c.timeCls}" style="font-size:15px;font-weight:700;color:${c.time};line-height:1.45;">${times}${times && tag ? "&nbsp; " : ""}${tag}</div>`
+        ? `<div class="${c.timeCls}" style="font-size:15px;font-weight:700;color:${c.time};line-height:1.45;padding-top:2px;">${times}${times && tag ? "&nbsp; " : ""}${tag}</div>`
         : "";
     const noteText = row.noteIsProgram ? `${PROGRAM_LABEL}${row.program}` : row.note;
     const note = noteText
@@ -177,8 +177,8 @@ function calendarRow(day, row, isLast) {
         : "";
 
     return dayRow(kind, day, isLast, `
-${time}
 ${title}
+${time}
 ${note}
 `);
 }
@@ -375,20 +375,20 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 .chip-n{background-color:#2a2a2a !important;border-color:#3e3e3e !important;color:#cbd5e1 !important;}
 .chip-n-lbl{color:#94a3b8 !important;}
 .chip-n-num{color:#f1f5f9 !important;}
-.chip-s{background-color:#0f2918 !important;border:1px solid #4ade80 !important;color:#4ade80 !important;}
+.chip-s{background-color:#2a2a2a !important;border:1px solid #4ade80 !important;color:#4ade80 !important;}
 .chip-s-lbl,.chip-s-num,.t-added,.t-added .no-detect,.t-added a{color:#4ade80 !important;}
-.chip-c{background-color:#361010 !important;border:1px solid #f87171 !important;color:#f87171 !important;}
+.chip-c{background-color:#2a2a2a !important;border:1px solid #f87171 !important;color:#f87171 !important;}
 .chip-c-lbl,.chip-c-num{color:#f87171 !important;}
-.chip-m{background-color:#2e2306 !important;border:1px solid #fbbf24 !important;color:#fcd34d !important;}
+.chip-m{background-color:#2a2a2a !important;border:1px solid #fbbf24 !important;color:#fcd34d !important;}
 .chip-m-lbl,.chip-m-num{color:#fcd34d !important;}
 .t-moved{color:#fcd34d !important;}
 .t-time,.t-time .no-detect{color:#cbd5e1 !important;}
-.badge-nou{background-color:#0f2918 !important;border:1px solid #4ade80 !important;color:#4ade80 !important;}
-.badge-mut{background-color:#2e2306 !important;border:1px solid #fbbf24 !important;color:#fcd34d !important;}
-.chip-e{background-color:#0c2340 !important;border:1px solid #60a5fa !important;color:#93c5fd !important;}
+.badge-nou{background-color:#2a2a2a !important;border:1px solid #4ade80 !important;color:#4ade80 !important;}
+.badge-mut{background-color:#2a2a2a !important;border:1px solid #fbbf24 !important;color:#fcd34d !important;}
+.chip-e{background-color:#2a2a2a !important;border:1px solid #60a5fa !important;color:#93c5fd !important;}
 .chip-e-lbl,.chip-e-num,.t-event{color:#93c5fd !important;}
-.badge-ev{background-color:#0c2340 !important;border:1px solid #60a5fa !important;color:#93c5fd !important;}
-.badge-an{background-color:#361010 !important;border:1px solid #f87171 !important;color:#fca5a5 !important;}
+.badge-ev{background-color:#2a2a2a !important;border:1px solid #60a5fa !important;color:#93c5fd !important;}
+.badge-an{background-color:#2a2a2a !important;border:1px solid #f87171 !important;color:#fca5a5 !important;}
 .box-msg{background-color:#0c2340 !important;border-color:#60a5fa !important;}
 .cta{background-color:#93c5fd !important;color:#082f49 !important;}
 .img-round{border:1px solid #2e2e2e !important;}
@@ -402,16 +402,16 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 [data-ogsc] .chip-n,[data-ogsb] .chip-n{background-color:#2a2a2a !important;border-color:#3e3e3e !important;color:#cbd5e1 !important;}
 [data-ogsc] .chip-n-lbl,[data-ogsb] .chip-n-lbl{color:#94a3b8 !important;}
 [data-ogsc] .chip-n-num,[data-ogsb] .chip-n-num{color:#f1f5f9 !important;}
-[data-ogsc] .chip-s,[data-ogsb] .chip-s{background-color:#0f2918 !important;border:1px solid #4ade80 !important;color:#4ade80 !important;}
+[data-ogsc] .chip-s,[data-ogsb] .chip-s{background-color:#2a2a2a !important;border:1px solid #4ade80 !important;color:#4ade80 !important;}
 [data-ogsc] .t-added,[data-ogsc] .t-added a,[data-ogsc] .t-added .no-detect,[data-ogsb] .t-added,[data-ogsb] .t-added a,[data-ogsb] .t-added .no-detect,[data-ogsc] .chip-s-lbl,[data-ogsc] .chip-s-num,[data-ogsb] .chip-s-lbl,[data-ogsb] .chip-s-num{color:#4ade80 !important;}
-[data-ogsc] .chip-m,[data-ogsb] .chip-m{background-color:#2e2306 !important;border:1px solid #fbbf24 !important;color:#fcd34d !important;}
+[data-ogsc] .chip-m,[data-ogsb] .chip-m{background-color:#2a2a2a !important;border:1px solid #fbbf24 !important;color:#fcd34d !important;}
 [data-ogsc] .chip-m-lbl,[data-ogsc] .chip-m-num,[data-ogsc] .t-moved,[data-ogsb] .chip-m-lbl,[data-ogsb] .chip-m-num,[data-ogsb] .t-moved{color:#fcd34d !important;}
 [data-ogsc] .t-time,[data-ogsb] .t-time{color:#cbd5e1 !important;}
-[data-ogsc] .badge-nou,[data-ogsb] .badge-nou{background-color:#0f2918 !important;border:1px solid #4ade80 !important;color:#4ade80 !important;}
-[data-ogsc] .badge-mut,[data-ogsb] .badge-mut{background-color:#2e2306 !important;border:1px solid #fbbf24 !important;color:#fcd34d !important;}
-[data-ogsc] .chip-e,[data-ogsb] .chip-e,[data-ogsc] .badge-ev,[data-ogsb] .badge-ev{background-color:#0c2340 !important;border:1px solid #60a5fa !important;color:#93c5fd !important;}
+[data-ogsc] .badge-nou,[data-ogsb] .badge-nou{background-color:#2a2a2a !important;border:1px solid #4ade80 !important;color:#4ade80 !important;}
+[data-ogsc] .badge-mut,[data-ogsb] .badge-mut{background-color:#2a2a2a !important;border:1px solid #fbbf24 !important;color:#fcd34d !important;}
+[data-ogsc] .chip-e,[data-ogsb] .chip-e,[data-ogsc] .badge-ev,[data-ogsb] .badge-ev{background-color:#2a2a2a !important;border:1px solid #60a5fa !important;color:#93c5fd !important;}
 [data-ogsc] .chip-e-lbl,[data-ogsc] .chip-e-num,[data-ogsc] .t-event,[data-ogsb] .chip-e-lbl,[data-ogsb] .chip-e-num,[data-ogsb] .t-event{color:#93c5fd !important;}
-[data-ogsc] .chip-c,[data-ogsb] .chip-c,[data-ogsc] .badge-an,[data-ogsb] .badge-an{background-color:#361010 !important;border:1px solid #f87171 !important;color:#f87171 !important;}
+[data-ogsc] .chip-c,[data-ogsb] .chip-c,[data-ogsc] .badge-an,[data-ogsb] .badge-an{background-color:#2a2a2a !important;border:1px solid #f87171 !important;color:#f87171 !important;}
 [data-ogsc] .chip-c-lbl,[data-ogsc] .chip-c-num,[data-ogsb] .chip-c-lbl,[data-ogsb] .chip-c-num{color:#f87171 !important;}
 [data-ogsc] .box-msg,[data-ogsb] .box-msg{background-color:#0c2340 !important;border-color:#60a5fa !important;}
 `;
