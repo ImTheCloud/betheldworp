@@ -1,0 +1,46 @@
+{
+    "ro": {
+        "notfound_title": "Pagina nu a fost găsită",
+        "notfound_text": "Adresa este greșită sau pagina nu mai există.",
+        "error_title": "A apărut o eroare",
+        "error_text": "O problemă tehnică împiedică afișarea corectă a paginii.",
+        "error_contact": "Dacă problema persistă, scrie-ne:",
+        "error_hint": "Încearcă alt browser sau oprește temporar blocarea conținutului. Dacă ne scrii, spune-ne ce aparat și ce browser folosești, de exemplu iPhone și Safari.",
+        "retry": "Reîncarcă",
+        "home": "Pagina principală",
+        "program": "Programul săptămânal"
+    },
+    "fr": {
+        "notfound_title": "Page introuvable",
+        "notfound_text": "L’adresse est incorrecte ou la page n’existe plus.",
+        "error_title": "Une erreur est survenue",
+        "error_text": "Un problème technique empêche l’affichage correct de la page.",
+        "error_contact": "Si le problème persiste, écrivez-nous :",
+        "error_hint": "Essayez un autre navigateur ou désactivez un moment votre bloqueur de contenu. Si vous nous écrivez, indiquez l’appareil et le navigateur, par exemple iPhone et Safari.",
+        "retry": "Recharger",
+        "home": "Page d’accueil",
+        "program": "Programme de la semaine"
+    },
+    "nl": {
+        "notfound_title": "Pagina niet gevonden",
+        "notfound_text": "Het adres klopt niet of de pagina bestaat niet meer.",
+        "error_title": "Er is iets misgegaan",
+        "error_text": "Door een technisch probleem kan de pagina niet goed worden weergegeven.",
+        "error_contact": "Blijft het probleem bestaan, schrijf ons dan:",
+        "error_hint": "Probeer een andere browser of schakel uw contentblokker even uit. Als u ons schrijft, vermeld dan uw toestel en browser, bijvoorbeeld iPhone en Safari.",
+        "retry": "Opnieuw laden",
+        "home": "Startpagina",
+        "program": "Weekprogramma"
+    },
+    "en": {
+        "notfound_title": "Page not found",
+        "notfound_text": "The address is wrong or the page no longer exists.",
+        "error_title": "Something went wrong",
+        "error_text": "A technical problem prevents the page from displaying correctly.",
+        "error_contact": "If the problem continues, write to us:",
+        "error_hint": "Try another browser or turn off your content blocker for a moment. If you write to us, tell us your device and browser, for example iPhone and Safari.",
+        "retry": "Reload",
+        "home": "Home page",
+        "program": "Weekly program"
+    }
+}

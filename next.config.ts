@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+    // Active app/global-not-found.jsx, la page 404 du site. Next le range encore
+    // parmi les options expérimentales, mais c'est la méthode qu'il documente
+    // quand la mise en page racine dépend de la langue (app/[lang]/layout.jsx).
+    experimental: {
+        globalNotFound: true,
+    },
+
     images: {
         // Next 16 refuse toute qualité non déclarée ici : le prop quality est
         // ignoré et l'URL /_next/image correspondante renvoie une erreur.
