@@ -5,23 +5,12 @@
 import { loadWeek } from "./weekData";
 import { renderNewsletter, verseKeyOf } from "./render";
 import { listDocuments } from "../firestoreRest";
-import { getBrusselsWeekRange, mondayOfWeekKey, weekKeyOf, addDaysUTC } from "../weekProgram";
+import { addDaysUTC, defaultNewsletterWeekKey, mondayOfWeekKey } from "../weekProgram";
 
 const MAX_MESSAGE = 4000;
 
-/**
- * Semaine proposée par défaut : la semaine prochaine du jeudi au dimanche
- * (on prépare l'envoi du week-end), la semaine en cours du lundi au mercredi
- * (l'envoi du dimanche a pu être oublié).
- */
-export function defaultWeekKey(now = new Date()) {
-    const { start } = getBrusselsWeekRange(now);
-    const dow = (now.getUTCDay() + 6) % 7; // lundi = 0
-    return weekKeyOf(dow >= 3 ? addDaysUTC(start, 7) : start);
-}
-
 export function parseOptions(payload) {
-    const weekKey = String(payload?.week || "").trim().toUpperCase() || defaultWeekKey();
+    const weekKey = String(payload?.week || "").trim().toUpperCase() || defaultNewsletterWeekKey();
     if (!mondayOfWeekKey(weekKey)) return { error: "invalid_week" };
     return {
         weekKey,

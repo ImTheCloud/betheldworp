@@ -129,8 +129,8 @@ function pick(value, lang) {
 
 function absolute(url) {
     if (!url) return undefined;
-    if (/^https?:\/\//.test(url)) return url;
-    return `${SITE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
+    // URL encode aussi les espaces et les accents des noms de fichier.
+    return URL.canParse(url, SITE_URL) ? new URL(url, SITE_URL).href : undefined;
 }
 
 // Événements publics, par le même cache que /api/public/site : la page

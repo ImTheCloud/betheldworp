@@ -6,7 +6,7 @@
 
 import { getDocument, listDocuments } from "../firestoreRest";
 import {
-    PROGRAM_SLOTS, DAY_INDEX_BY_SLOT, addDaysUTC, buildDateMeta, computeProgramCards, formatRange,
+    PROGRAM_SLOTS, DAY_INDEX_BY_SLOT, addDaysUTC, buildDateMeta, computeProgramCards, splitTimes,
     isoDateOf, mondayOfWeekKey, normalizeActivityTitle, normalizeWeekOverride, weekKeyOf, EMPTY_OVERRIDE,
 } from "../weekProgram";
 import { isSummerBreakWeek } from "../programSchedule";
@@ -76,11 +76,6 @@ export function rangeLabel(monday, sunday) {
 function startMinutes(timeLabel) {
     const m = safeStr(timeLabel).match(/(\d{1,2}):(\d{2})/);
     return m ? Number(m[1]) * 60 + Number(m[2]) : 24 * 60;
-}
-
-/** « 10:00 - 12:00 & 18:00 - 20:00 » → ["10:00-12:00", "18:00-20:00"] */
-function splitEventTimes(time) {
-    return safeStr(time).split(/&|,|\bși\b/).map((x) => x.trim()).filter(Boolean).map(formatRange);
 }
 
 function normalizeEvent(id, d) {
@@ -227,7 +222,7 @@ export async function loadWeek(weekKey, { withSequel = true } = {}) {
             // annonce, pas un programme : bleu, ANUNȚ.
             status: "event",
             title: e.title,
-            times: splitEventTimes(e.time),
+            times: splitTimes(e.time),
             note,
             until,
             eventId: e.id,
@@ -254,7 +249,7 @@ export async function loadWeek(weekKey, { withSequel = true } = {}) {
     const announced = rows.flatMap((r) => [
         ...(r.eventId ? [{ r, eventId: r.eventId }] : []),
         ...(r.alsoEventIds || []).map((id) => ({
-            r: { ...r, key: `${r.key}-also`, times: splitEventTimes(eventsById.get(id)?.time) },
+            r: { ...r, key: `${r.key}-also`, times: splitTimes(eventsById.get(id)?.time) },
             eventId: id,
         })),
     ]);

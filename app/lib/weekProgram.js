@@ -83,6 +83,19 @@ export function getBrusselsWeekRange(date = new Date()) {
     return { start, end };
 }
 
+/**
+ * Semaine de newsletter proposée par défaut : la semaine prochaine du jeudi au
+ * dimanche (on prépare l'envoi du week-end), la semaine en cours du lundi au
+ * mercredi (l'envoi du dimanche a pu être oublié). Le jour est celui de
+ * Bruxelles : en UTC, le lundi juste après minuit comptait encore pour dimanche.
+ */
+export function defaultNewsletterWeekKey(now = new Date()) {
+    const { start } = getBrusselsWeekRange(now);
+    const { yy, mm, dd } = getBrusselsYMD(now);
+    const dow = (new Date(Date.UTC(yy, mm - 1, dd, 12)).getUTCDay() + 6) % 7; // lundi = 0
+    return weekKeyOf(dow >= 3 ? addDaysUTC(start, 7) : start);
+}
+
 export function getISOWeekYearAndNumberUTC(dateUTC) {
     const d = new Date(Date.UTC(dateUTC.getUTCFullYear(), dateUTC.getUTCMonth(), dateUTC.getUTCDate()));
     const day = d.getUTCDay() || 7;
@@ -131,6 +144,16 @@ export function formatRange(range) {
     const [start, end] = raw.split("-");
     if (!start || !end) return safeStr(range);
     return `${formatTimeToken(start)}-${formatTimeToken(end)}`;
+}
+
+/**
+ * « 10:00 - 12:00 & 18:00 - 20:00 » → ["10:00-12:00", "18:00-20:00"].
+ * Un texte dont une partie n'est pas une heure reste entier.
+ */
+export function splitTimes(time) {
+    const parts = safeStr(time).split(/&|,|\sși\s/).map((x) => x.trim()).filter(Boolean);
+    if (parts.length > 1 && !parts.every((x) => /\d{1,2}:\d{2}/.test(x))) return [formatRange(time)];
+    return parts.map(formatRange);
 }
 
 function rangeMinutes(label) {
@@ -296,8 +319,8 @@ export function computeProgramCards({ items, dateMetaById, override, eventsMap, 
         const displayTime = isReplaced && replacementEvent.time ? replacementEvent.time : null;
         const cleanedTimes = safeArr(item?.times).map((x) => safeStr(x).trim()).filter(Boolean);
         const timeLabels = customTime
-            ? [formatRange(customTime)]
-            : (isReplaced && displayTime ? [formatRange(displayTime)] : cleanedTimes.map(formatRange));
+            ? splitTimes(customTime)
+            : (isReplaced && displayTime ? splitTimes(displayTime) : cleanedTimes.map(formatRange));
 
         // Ce que la modification fait disparaître du créneau, pour le résumé :
         // lundi, le cor bărbătesc prend la place de la soirée des jeunes.
@@ -382,7 +405,7 @@ export function computeProgramCards({ items, dateMetaById, override, eventsMap, 
                 summaryNote: "",
                 status: "extra",
                 statusLabel: t("status_addition"),
-                timeLabels: additionEvent.time ? [formatRange(additionEvent.time)] : [],
+                timeLabels: splitTimes(additionEvent.time),
                 dm,
                 full,
                 isCancelled: false,

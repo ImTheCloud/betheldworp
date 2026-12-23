@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { defaultWeekKey } from "../../../lib/newsletter/build";
+import { defaultNewsletterWeekKey } from "../../../lib/weekProgram";
 import { loadWeek } from "../../../lib/newsletter/weekData";
 import { renderNewsletter } from "../../../lib/newsletter/render";
 import { getWeekSends } from "../../../lib/newsletter/sending";
@@ -23,7 +23,7 @@ export async function GET(request) {
         return new Response("Unauthorized", { status: 401 });
     }
 
-    const weekKey = defaultWeekKey();
+    const weekKey = defaultNewsletterWeekKey();
     const link = `https://www.betheldworp.be/admin?week=${weekKey}#weekly`;
 
     try {

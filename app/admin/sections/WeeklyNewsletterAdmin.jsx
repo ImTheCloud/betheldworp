@@ -13,18 +13,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../../lib/Firebase";
 import { adminAuthHeaders } from "../utils/churchHelpers";
-import { addDaysUTC, getBrusselsWeekRange, mondayOfWeekKey, weekKeyOf } from "../../lib/weekProgram";
+import { addDaysUTC, defaultNewsletterWeekKey, mondayOfWeekKey, weekKeyOf } from "../../lib/weekProgram";
 
 const MONTHS = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
-
-// Même règle que le serveur (newsletter/build.js) : semaine prochaine du jeudi
-// au dimanche, semaine en cours du lundi au mercredi.
-function defaultWeekKey() {
-    const now = new Date();
-    const { start } = getBrusselsWeekRange(now);
-    const dow = (now.getDay() + 6) % 7;
-    return weekKeyOf(dow >= 3 ? addDaysUTC(start, 7) : start);
-}
 
 function weekFromUrl() {
     if (typeof window === "undefined") return null;
@@ -94,7 +85,7 @@ function SendLine({ send, at, showNumber }) {
 }
 
 export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
-    const [weekKey, setWeekKey] = useState(() => weekFromUrl() || defaultWeekKey());
+    const [weekKey, setWeekKey] = useState(() => weekFromUrl() || defaultNewsletterWeekKey());
     const [draft, setDraft] = useState({ message: "", headlineKey: "", subject: "", preheader: "", verse: "" });
     const [draftLoaded, setDraftLoaded] = useState(false);
     const [preview, setPreview] = useState(null);
@@ -302,7 +293,7 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
         : stopped ? ["stopped", "oprit"]
             : sending ? ["sending", "se trimite"]
                 : sends.length > 0 ? ["done", "trimis"]
-                    : weekKey === defaultWeekKey() ? ["todo", "de trimis"] : [];
+                    : weekKey === defaultNewsletterWeekKey() ? ["todo", "de trimis"] : [];
     const weekChip = chipKind ? <span className={`wn-chip wn-chip--${chipKind}`}>{chipText}</span> : null;
 
     const sendLabel = !status

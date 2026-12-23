@@ -19,7 +19,7 @@ export function getRangeEndWord(lang) {
 
 export function formatDisplayTime(label, lang) {
     return String(label ?? "").replace(
-        /(\d{1,2}:\d{2})\s*[-–—]\s*(?=\d{1,2}:\d{2})/g,
+        /(\d{1,2}[:h]\d{2})\s*[-–—]\s*(?=\d{1,2}[:h]\d{2})/g,
         `$1 ${getRangeEndWord(lang)} `,
     );
 }
