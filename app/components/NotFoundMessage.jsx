@@ -22,20 +22,23 @@ export default function NotFoundMessage() {
 
     useEffect(() => {
         document.documentElement.lang = lang;
-        document.title = `${title} | Bethel Dworp`;
-    }, [lang, title]);
+    }, [lang]);
 
     return (
-        <MessagePage
-            title={title}
-            actions={
-                <>
-                    <a className="msgPage-btn msgPage-btn--main" href={`/${lang}`}>{t("home")}</a>
-                    <a className="msgPage-btn" href={`/${lang}#program`}>{t("program")}</a>
-                </>
-            }
-        >
-            <p className="msgPage-text">{t("notfound_text")}</p>
-        </MessagePage>
+        <>
+            {/* Ici et non dans metadata, pour suivre la langue. React le place dans <head>. */}
+            <title>{`${title} | Bethel Dworp`}</title>
+            <MessagePage
+                title={title}
+                actions={
+                    <>
+                        <a className="msgPage-btn msgPage-btn--main" href={`/${lang}`}>{t("home")}</a>
+                        <a className="msgPage-btn" href={`/${lang}#program`}>{t("program")}</a>
+                    </>
+                }
+            >
+                <p className="msgPage-text">{t("notfound_text")}</p>
+            </MessagePage>
+        </>
     );
 }
