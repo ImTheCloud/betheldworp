@@ -294,8 +294,6 @@ export default function NewsletterAdmin({ onDirtyChange }) {
     }, []);
 
     useEffect(() => {
-        setLoading(true);
-
         const unsub = onSnapshot(
             collection(db, "newsletter"),
             (snap) => {

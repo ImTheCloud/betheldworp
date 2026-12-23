@@ -21,6 +21,8 @@ function EarthSphere({ onPremierRendu }) {
        avec une texture non configurée, ce qui allongeait le moment où le globe
        n'affiche pas encore la Terre. */
     useLayoutEffect(() => {
+        // Une texture three.js se règle en modifiant l'objet, il n'y a pas d'autre moyen.
+        // eslint-disable-next-line react-hooks/immutability
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = 16;
         texture.needsUpdate = true;

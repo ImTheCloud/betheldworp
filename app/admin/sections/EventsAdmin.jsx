@@ -471,15 +471,13 @@ function EventCard({ item, expanded, draft, saveState, activeLang, onToggle, onL
     const availableSlots = useMemo(() => dateToSlots(draft?.dateEvent), [draft?.dateEvent]);
     const availableSlotIds = useMemo(() => availableSlots.map((s) => s.id), [availableSlots]);
 
+    const draftSlots = draft?.overrideSlots;
+    const draftIsOverride = draft?.isOverride;
     const selectedSlotIds = useMemo(() => {
-        if (draft?.overrideSlots !== undefined) {
-            return draft.overrideSlots;
-        }
-        if (draft?.isOverride !== undefined) {
-            return draft.isOverride ? availableSlotIds : [];
-        }
+        if (draftSlots !== undefined) return draftSlots;
+        if (draftIsOverride !== undefined) return draftIsOverride ? availableSlotIds : [];
         return overriddenSlots;
-    }, [draft?.overrideSlots, draft?.isOverride, overriddenSlots, availableSlotIds]);
+    }, [draftSlots, draftIsOverride, overriddenSlots, availableSlotIds]);
 
     const isOverrideActive = selectedSlotIds.length > 0;
     const mode = draft?.overrideMode ?? overriddenMode;
@@ -1047,8 +1045,6 @@ export default function EventsAdmin({ onDirtyChange }) {
     }, []);
 
     useEffect(() => {
-        setLoading(true);
-
         const unsubEvents = onSnapshot(
             collection(db, "events"),
             (snap) => {

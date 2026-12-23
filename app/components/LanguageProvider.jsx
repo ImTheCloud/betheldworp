@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import { useRouter, usePathname } from "next/navigation";
 
 const LangContext = createContext(null);
@@ -24,7 +24,8 @@ function writeCookieLang(value) {
 export default function LanguageProvider({ children, initialLang = "ro" }) {
     const router = useRouter();
     const pathname = usePathname();
-    const [lang, setLangState] = useState(() => normalizeLang(initialLang) || "ro");
+    // La langue vient de l'adresse : en changer, c'est changer d'adresse.
+    const lang = normalizeLang(initialLang) || "ro";
 
     const setLang = useCallback((next) => {
         const normalized = normalizeLang(next) || "ro";
@@ -51,13 +52,6 @@ export default function LanguageProvider({ children, initialLang = "ro" }) {
             router.push(`/${normalized}${pathname}${suffix}`, { scroll: false });
         }
     }, [lang, pathname, router]);
-
-    useEffect(() => {
-        const normalized = normalizeLang(initialLang) || "ro";
-        if (normalized !== lang) {
-            setLangState(normalized);
-        }
-    }, [initialLang, lang]);
 
     useEffect(() => {
         if (typeof document !== "undefined") document.documentElement.lang = lang;

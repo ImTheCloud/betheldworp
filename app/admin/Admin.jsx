@@ -39,6 +39,7 @@ function mapAuthError(code) {
 export default function Admin() {
     const auth = useMemo(() => getAuth(), []);
     const mountedRef = useRef(true);
+    const touchStartX = useRef(null);
 
     const [user, setUser] = useState(null);
     const [authLoading, setAuthLoading] = useState(true);
@@ -321,12 +322,12 @@ export default function Admin() {
     // A stuck session used to leave the page on a spinner with no way out.
     const [slowAuth, setSlowAuth] = useState(false);
     useEffect(() => {
-        if (!busy) {
-            setSlowAuth(false);
-            return;
-        }
+        if (!busy) return;
         const t = setTimeout(() => setSlowAuth(true), 4000);
-        return () => clearTimeout(t);
+        return () => {
+            clearTimeout(t);
+            setSlowAuth(false);
+        };
     }, [busy]);
 
     const renderContent = () => {
@@ -352,8 +353,6 @@ export default function Admin() {
                 return <StatsAdmin {...props} />;
         }
     };
-
-    const touchStartX = useRef(null);
 
     const handleTouchStart = (e) => {
         touchStartX.current = e.touches[0].clientX;

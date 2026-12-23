@@ -100,9 +100,7 @@ export function useSuggestionForm({ churches, selectedChurch, setSelectedChurch,
 
     // Lu une seule fois : ces valeurs ne servent qu'à initialiser les états
     // ci-dessous, les relire à chaque rendu ne changerait rien.
-    const brouillonRef = useRef(null);
-    if (!brouillonRef.current) brouillonRef.current = { valeur: lireBrouillon() };
-    const initialDraft = brouillonRef.current.valeur;
+    const [initialDraft] = useState(lireBrouillon);
 
     const [showSuggestionModal, setShowSuggestionModal] = useState(!!initialDraft?.showSuggestionModal);
     const [duplicateChurchModal, setDuplicateChurchModal] = useState({ isOpen: false, church: null });

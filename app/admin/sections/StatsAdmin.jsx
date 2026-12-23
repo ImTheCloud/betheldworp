@@ -185,8 +185,9 @@ function DonutWithLegend({ title, rows, total, search, centerLabel, nameLabel })
 
         const denom = Math.max(1, slicesLocal.reduce((a, x) => a + (Number(x.count) || 0), 0));
         let angle = 0;
+        const segsLocal = [];
 
-        const segsLocal = slicesLocal.map((sl, idx) => {
+        for (const [idx, sl] of slicesLocal.entries()) {
             const pct = (Number(sl.count) || 0) / denom;
             const start = angle;
             const delta = Math.max(0, pct) * 360;
@@ -204,13 +205,13 @@ function DonutWithLegend({ title, rows, total, search, centerLabel, nameLabel })
                 if (idx !== slicesLocal.length - 1) endAdj = Math.min(360, endAdj + overlap / 2);
             }
 
-            return {
+            segsLocal.push({
                 ...sl,
                 color: colorMap[sl.key] || hsl(idx),
                 stroke,
                 path: delta > 0 ? arcPath(cx, cy, r, startAdj, endAdj) : null,
-            };
-        });
+            });
+        }
 
         return { slices: slicesLocal, segs: segsLocal, colorByKey: colorMap };
     }, [base]);

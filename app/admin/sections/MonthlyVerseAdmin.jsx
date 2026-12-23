@@ -407,9 +407,6 @@ export default function MonthlyVerseAdmin({ onDirtyChange }) {
     }, []);
 
     useEffect(() => {
-        setLoading(true);
-        setSaveCurrentState("idle");
-
         const unsub = onSnapshot(
             CURRENT_REF,
             (snap) => {

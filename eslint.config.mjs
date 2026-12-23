@@ -40,6 +40,15 @@ const eslintConfig = defineConfig([
       "no-undef": "error",
     },
   },
+  {
+    // Avertissement et non erreur : cette règle vise les rendus en trop, pas les
+    // pannes. Les cas restants sont voulus (retrouver la semaine ou l'église
+    // mémorisée après l'affichage, vider l'ancienne semaine avant de charger la
+    // suivante). Ils restent visibles à chaque passage d'ESLint.
+    rules: {
+      "react-hooks/set-state-in-effect": "warn",
+    },
+  },
 ]);
 
 export default eslintConfig;
