@@ -1,14 +1,41 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import "./Header.css";
 import { useLang } from "./LanguageProvider";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { makeT } from "../lib/i18n";
 import tr from "../translations/Header.json";
 
+const NAV_ITEMS = [
+    { id: "acasa", labelKey: "nav_home", type: "section" },
+    { id: "program", labelKey: "nav_program", type: "section" },
+    { id: "evenimente", labelKey: "nav_events", type: "section" },
+    { id: "despre-noi", labelKey: "nav_about", type: "section" },
+    { id: "galerie", labelKey: "nav_gallery", type: "section" },
+    { id: "donatii", labelKey: "nav_donations", type: "section" },
+    { id: "locatie", labelKey: "nav_address", type: "section" },
+    { id: "harta-mondiala", labelKey: "nav_world_map", type: "section" },
+    { id: "contact", labelKey: "nav_contact", type: "contact" },
+];
 
+// Jusqu'à cette largeur, les neuf rubriques ne tiennent pas sur une ligne et
+// laissent la place au bouton menu. Même valeur dans Header.css.
+const LARGEUR_MAX_BOUTON_MENU = 1220;
+
+function NavButtons({ activeId, onPick, t }) {
+    return NAV_ITEMS.map((item) => (
+        <button
+            key={item.id}
+            type="button"
+            className={`navLink ${activeId === item.id ? "is-active" : ""}`}
+            onClick={() => onPick(item)}
+            data-id={item.id}
+        >
+            {t(item.labelKey)}
+        </button>
+    ));
+}
 
 export default function Header() {
     const { lang } = useLang();
@@ -24,21 +51,6 @@ export default function Header() {
     // de section doit se taire tant qu'il dure, sinon il repositionnerait la
     // rubrique active au passage sur chaque section traversée.
     const isManualScroll = useRef(false);
-
-    const NAV_ITEMS = useMemo(
-        () => [
-            { id: "acasa", labelKey: "nav_home", type: "section" },
-            { id: "program", labelKey: "nav_program", type: "section" },
-            { id: "evenimente", labelKey: "nav_events", type: "section" },
-            { id: "despre-noi", labelKey: "nav_about", type: "section" },
-            { id: "galerie", labelKey: "nav_gallery", type: "section" },
-            { id: "donatii", labelKey: "nav_donations", type: "section" },
-            { id: "locatie", labelKey: "nav_address", type: "section" },
-            { id: "harta-mondiala", labelKey: "nav_world_map", type: "section" },
-            { id: "contact", labelKey: "nav_contact", type: "contact" }
-        ],
-        []
-    );
 
     useEffect(() => {
         activeIdRef.current = activeId;
@@ -193,7 +205,7 @@ export default function Header() {
             stopFollowing();
             observer.disconnect();
         };
-    }, [NAV_ITEMS]);
+    }, []);
 
     useEffect(() => {
         window.dispatchEvent(new CustomEvent("bethel:menu", { detail: { open: menuOpen } }));
@@ -207,7 +219,7 @@ export default function Header() {
         };
 
         const onResize = () => {
-            if (window.innerWidth > 768) setMenuOpen(false);
+            if (window.innerWidth > LARGEUR_MAX_BOUTON_MENU) setMenuOpen(false);
         };
 
         document.addEventListener("keydown", onKeyDown);
@@ -235,39 +247,30 @@ export default function Header() {
     const headerClass = `header ${scrolled ? "header-scrolled" : "header-top"}`;
     const burgerClass = `burger ${menuOpen ? "is-open" : ""} ${scrolled ? "burger-scrolled" : "burger-top"}`;
 
-    const renderNavButtons = () =>
-        NAV_ITEMS.map((item) =>
-            item.type === "link" ? (
-                <Link
-                    key={item.id}
-                    href={item.href}
-                    className="navLink"
-                    data-id={item.id}
-                >
-                    {t(item.labelKey)}
-                </Link>
-            ) : (
-                <button
-                    key={item.id}
-                    type="button"
-                    className={`navLink ${activeId === item.id ? "is-active" : ""}`}
-                    onClick={() => onNavClick(item)}
-                    data-id={item.id}
-                >
-                    {t(item.labelKey)}
-                </button>
-            )
-        );
+    // Le logo ramène en haut : au clavier aussi, comme un vrai bouton.
+    const onLogoKeyDown = (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        scrollToSection("acasa");
+    };
 
     return (
         <>
             <header className={headerClass}>
-                <div className="brand" onClick={() => scrollToSection("acasa")} role="button" tabIndex={0}>
+                <div
+                    className="brand"
+                    onClick={() => scrollToSection("acasa")}
+                    onKeyDown={onLogoKeyDown}
+                    role="button"
+                    tabIndex={0}
+                >
                     <img src="/icon.png" alt={t("brand_alt")} className="logo-img" />
                     <div className="logo-text">Bethel Dworp</div>
                 </div>
 
-                <nav className="nav">{renderNavButtons()}</nav>
+                <nav className="nav">
+                    <NavButtons activeId={activeId} onPick={onNavClick} t={t} />
+                </nav>
 
                 <div className="headerRight">
                     <LanguageSwitcher className="lang--top" />
@@ -303,7 +306,9 @@ export default function Header() {
                         </button>
                     </div>
 
-                    <div className="mnav-links">{renderNavButtons()}</div>
+                    <div className="mnav-links">
+                        <NavButtons activeId={activeId} onPick={onNavClick} t={t} />
+                    </div>
                 </div>
             </div>
         </>
