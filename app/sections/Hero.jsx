@@ -81,6 +81,8 @@ export default function Hero() {
                 quality={90}
                 priority
                 onLoad={() => setBgLoaded(true)}
+                // Photo introuvable : le titre et le verset s'affichent quand même.
+                onError={() => setBgLoaded(true)}
             />
 
             <div className={`hero-content ${entered ? "is-entered" : ""}`.trim()}>

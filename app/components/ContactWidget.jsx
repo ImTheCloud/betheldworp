@@ -14,6 +14,13 @@ const LIMITS = {
     message: 1500,
 };
 
+// Chiffres seulement, avec un « + » au début pour les numéros internationaux
+// (+32 470 12 34 56).
+function cleanPhone(value) {
+    const raw = String(value || "").trim();
+    const digits = raw.replace(/\D/g, "");
+    return `${raw.startsWith("+") ? "+" : ""}${digits}`.slice(0, LIMITS.phone);
+}
 
 function lockBodyScroll() {
     if (typeof window === "undefined") return () => {};
@@ -81,6 +88,7 @@ export default function ContactWidget() {
     const intervalRef = useRef(null);
     const timeoutRef = useRef(null);
     const bodyRef = useRef(null);
+    const modalRef = useRef(null);
 
     const stopTimers = useCallback(() => {
         if (intervalRef.current) clearInterval(intervalRef.current);
@@ -121,13 +129,29 @@ export default function ContactWidget() {
         setPulse(false);
         if (typeof document !== "undefined") document.activeElement?.blur?.();
         setOpen(true);
-    }, [stopTimers, lang]);
+    }, [stopTimers]);
 
     const close = useCallback(() => {
         if (sending) return;
         if (typeof document !== "undefined") document.activeElement?.blur?.();
         setOpen(false);
     }, [sending]);
+
+    useEffect(() => {
+        if (!open) return;
+        const onKeyDown = (e) => {
+            if (e.key === "Escape") close();
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [open, close]);
+
+    // Le clavier et les lecteurs d'écran partent de la fenêtre, pas de la page
+    // derrière. La fenêtre elle-même et non un champ : un champ ouvrirait le
+    // clavier du téléphone.
+    useEffect(() => {
+        if (open) modalRef.current?.focus({ preventScroll: true });
+    }, [open]);
 
     useEffect(() => {
         let unlock = null;
@@ -194,10 +218,6 @@ export default function ContactWidget() {
     }, [open, stopTimers]);
 
     useEffect(() => {
-        if (open) setPulse(false);
-    }, [open]);
-
-    useEffect(() => {
         if (typeof window === "undefined") return;
 
         const getFooter = () =>
@@ -248,10 +268,7 @@ export default function ContactWidget() {
         showEmailError && !cleanEmail ? t("email_required") : showEmailError && cleanEmail && !emailOk ? t("email_invalid") : "";
     const messageError = showMessageError && !cleanMessage ? t("message_required") : "";
 
-    const onPhoneChange = (e) => {
-        const digitsOnly = e.target.value.replace(/\D/g, "");
-        setPhone(digitsOnly.slice(0, LIMITS.phone));
-    };
+    const onPhoneChange = (e) => setPhone(cleanPhone(e.target.value));
 
     const onPhoneKeyDown = (e) => {
         const allowed = [
@@ -269,7 +286,7 @@ export default function ContactWidget() {
         ];
         if (allowed.includes(e.key)) return;
         if ((e.ctrlKey || e.metaKey) && ["a", "c", "v", "x"].includes(e.key.toLowerCase())) return;
-        if (!/^\d$/.test(e.key)) e.preventDefault();
+        if (!/^[\d+]$/.test(e.key)) e.preventDefault();
     };
 
     const onSend = async (e) => {
@@ -342,9 +359,17 @@ export default function ContactWidget() {
                         if (e.target === e.currentTarget) e.preventDefault();
                     }}
                 >
-                    <div className="cw-modal" onClick={(e) => e.stopPropagation()}>
+                    <div
+                        className="cw-modal"
+                        ref={modalRef}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="cw-title"
+                        tabIndex={-1}
+                        onClick={(e) => e.stopPropagation()}
+                    >
                         <header className="cw-header">
-                            <h2>{t("modal_title")}</h2>
+                            <h2 id="cw-title">{t("modal_title")}</h2>
                             <button
                                 type="button"
                                 className="cw-close"
@@ -413,13 +438,12 @@ export default function ContactWidget() {
                                             onPaste={(e) => {
                                                 e.preventDefault();
                                                 const text = (e.clipboardData || window.clipboardData).getData("text");
-                                                const digitsOnly = String(text || "").replace(/\D/g, "");
-                                                setPhone((prev) => (prev + digitsOnly).slice(0, LIMITS.phone));
+                                                setPhone((prev) => cleanPhone(prev + String(text || "").trim()));
                                             }}
                                             placeholder={t("phone_placeholder")}
                                             autoComplete="tel"
-                                            inputMode="numeric"
-                                            pattern="\d*"
+                                            type="tel"
+                                            inputMode="tel"
                                             disabled={sending}
                                             maxLength={LIMITS.phone}
                                         />
