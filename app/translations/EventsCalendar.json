@@ -5,6 +5,9 @@
         "error_load_events": "Nu am putut încărca evenimentele.",
         "prev_month": "Luna anterioară",
         "next_month": "Luna următoare",
+        "events_count": "evenimente",
+        "prev_event": "Evenimentul anterior",
+        "next_event": "Evenimentul următor",
         "weekday_labels": [
             "Lu",
             "Ma",
@@ -29,6 +32,9 @@
         "error_load_events": "Impossible de charger les événements.",
         "prev_month": "Mois précédent",
         "next_month": "Mois suivant",
+        "events_count": "événements",
+        "prev_event": "Événement précédent",
+        "next_event": "Événement suivant",
         "weekday_labels": [
             "Lu",
             "Ma",
@@ -53,6 +59,9 @@
         "error_load_events": "We konden de evenementen niet laden.",
         "prev_month": "Vorige maand",
         "next_month": "Volgende maand",
+        "events_count": "evenementen",
+        "prev_event": "Vorig evenement",
+        "next_event": "Volgend evenement",
         "weekday_labels": [
             "Ma",
             "Di",
@@ -77,6 +86,9 @@
         "error_load_events": "We couldn't load the events.",
         "prev_month": "Previous month",
         "next_month": "Next month",
+        "events_count": "events",
+        "prev_event": "Previous event",
+        "next_event": "Next event",
         "weekday_labels": [
             "Mon",
             "Tue",

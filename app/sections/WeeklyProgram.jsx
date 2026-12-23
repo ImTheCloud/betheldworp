@@ -438,11 +438,11 @@ export default function Program() {
                 <div className="program-header">
                     <h2 className="program-title">{t("title")}</h2>
                     <div className="program-weekNav">
-                        <button type="button" className="program-weekNavBtn" onClick={goPrev} aria-label="Previous week">‹</button>
+                        <button type="button" className="program-weekNavBtn" onClick={goPrev} aria-label={t("prev_week")}>‹</button>
                         <div className="program-navText">
                             <div className="program-subtitle">{weekInfo.rangeLong}</div>
                         </div>
-                        <button type="button" className="program-weekNavBtn" onClick={goNext} aria-label="Next week">›</button>
+                        <button type="button" className="program-weekNavBtn" onClick={goNext} aria-label={t("next_week")}>›</button>
                     </div>
                 </div>
 

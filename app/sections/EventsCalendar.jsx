@@ -475,7 +475,7 @@ export default function EventsCalendar() {
 
     const getEventAriaLabel = (evs) => {
         if (!evs || !evs.length) return t("event");
-        if (evs.length > 1) return `${evs.length} ${t("events_count") || "evenimente"}`;
+        if (evs.length > 1) return `${evs.length} ${t("events_count")}`;
         const ev = evs[0];
         const parts = [ev.title || t("event")];
         if (ev.description) parts.push(ev.description);
@@ -876,13 +876,13 @@ export default function EventsCalendar() {
 
                         {eventsForSelectedDate.length > 1 && (
                             <div className="ev-modal-nav ev-modal-nav--mobile">
-                                <button className="ev-nav-btn prev" onClick={prevEventInList} aria-label={t("prev_event") || "Previous"}>
+                                <button className="ev-nav-btn prev" onClick={prevEventInList} aria-label={t("prev_event")}>
                                     ‹
                                 </button>
                                 <span className="ev-nav-indicator">
                                     {eventIndex + 1} / {eventsForSelectedDate.length}
                                 </span>
-                                <button className="ev-nav-btn next" onClick={nextEventInList} aria-label={t("next_event") || "Next"}>
+                                <button className="ev-nav-btn next" onClick={nextEventInList} aria-label={t("next_event")}>
                                     ›
                                 </button>
                             </div>

@@ -174,7 +174,6 @@ export default function Footer() {
                             href="https://www.google.com/maps/search/?api=1&query=Alsembergsesteenweg+572B,+1653+Beersel&query_place_id=ChIJWdWyrJPPw0cRL74a9ysasVE"
                             target="_blank"
                             rel="noreferrer"
-                            aria-label="Google Maps Location"
                         >
                             <span className="footer-label">{t("address")}:</span>
                             <div className="footer-map-row">

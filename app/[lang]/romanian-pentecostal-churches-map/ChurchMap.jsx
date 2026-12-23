@@ -782,7 +782,7 @@ function ChurchMap() {
                                                 setBottomSheetMode("collapsed");
                                             }
                                         }}
-                                        aria-label="Clear search"
+                                        aria-label={t("clearSearch")}
                                     >
                                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                             <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -1054,7 +1054,7 @@ function ChurchMap() {
                                                 </h2>
                                             </div>
                                             <div className="mobileDetailsHeaderActions">
-                                                <button className="mobileDetailsBack" onClick={deselectChurch} aria-label="Close">
+                                                <button className="mobileDetailsBack" onClick={deselectChurch} aria-label={t("backToList")}>
                                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                                         <line x1="18" y1="6" x2="6" y2="18"></line>
                                                         <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1189,7 +1189,7 @@ function ChurchMap() {
                         <button
                             className="mapRecenterBtn"
                             onClick={handleRecenter}
-                            aria-label={t("recenterLabel") || "Centrat pe poziția mea"}
+                            aria-label={t("recenterLabel")}
                         >
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                 <circle cx="12" cy="12" r="10"></circle>
@@ -1212,7 +1212,7 @@ function ChurchMap() {
                                 </h2>
                                 <div className="churchDetailsHeaderActions">
 
-                                    <button className="churchDetailsClose" onClick={deselectChurch} aria-label="Close">
+                                    <button className="churchDetailsClose" onClick={deselectChurch} aria-label={t("backToList")}>
                                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                             <line x1="18" y1="6" x2="6" y2="18"></line>
                                             <line x1="6" y1="6" x2="18" y2="18"></line>

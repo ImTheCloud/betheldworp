@@ -1,6 +1,8 @@
 {
     "ro": {
         "title": "Programul săptămânal",
+        "prev_week": "Săptămâna anterioară",
+        "next_week": "Săptămâna următoare",
         "status_cancelled": "Anulat",
         "status_replaced": "Modificat",
         "status_event": "Anunț",
@@ -64,6 +66,8 @@
     },
     "fr": {
         "title": "Programme hebdomadaire",
+        "prev_week": "Semaine précédente",
+        "next_week": "Semaine suivante",
         "status_cancelled": "Annulé",
         "status_replaced": "Modifié",
         "status_event": "Annonce",
@@ -127,6 +131,8 @@
     },
     "nl": {
         "title": "Weekprogramma",
+        "prev_week": "Vorige week",
+        "next_week": "Volgende week",
         "status_cancelled": "Afgelast",
         "status_replaced": "Gewijzigd",
         "status_event": "Aankondiging",
@@ -190,6 +196,8 @@
     },
     "en": {
         "title": "Weekly program",
+        "prev_week": "Previous week",
+        "next_week": "Next week",
         "status_cancelled": "Cancelled",
         "status_replaced": "Modified",
         "status_event": "Announcement",
