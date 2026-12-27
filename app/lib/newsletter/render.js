@@ -92,9 +92,10 @@ function stripGreeting(text) {
 }
 
 // ── Programme de la semaine ──
-// Un cadre par jour (maquette 1, choisie le 27 déc 2026) : le jour sur un bandeau
-// gris clair, ses programmes dessous. La boîte par programme, les bandeaux de
-// couleur pleine et l'agenda sans cadre ont été essayés avant.
+// Un cadre par jour, relié aux autres par une ligne du temps (maquette 10, choisie
+// le 27 déc 2026) : un point et le jour sur un bandeau gris clair, ses programmes
+// dessous. La boîte par programme, les bandeaux de couleur pleine et l'agenda sans
+// cadre ont été essayés avant.
 //
 // Mot après l'heure, les mêmes que sur le site :
 //   Anulat           annulé
@@ -131,6 +132,7 @@ const calendarDarkCss = (scope) => {
         `${on(".day-edge")}{background-color:#3a3a3a !important;}`,
         `${on(".day-head")}{background-color:#262626 !important;}`,
         `${on(".day-body")}{background-color:#141414 !important;}`,
+        `${on(".rail-line")}{background-color:#3e3e3e !important;}`,
         ...Object.entries(KINDS).map(([k, c]) => `${on(`.k-${k}`)}{color:${c.darkText} !important;}`),
     ].join("\n");
 };
@@ -178,30 +180,52 @@ function programHtml(row, first) {
     return `<div style="${first ? "" : "padding-top:14px;"}">${title}${time}${note}</div>`;
 }
 
-// Le contour est un fond de 1px autour du cadre, pas une bordure : en mode
-// sombre, Outlook sur iPhone affichait les bordures claires presque blanches.
+const TINY = "font-size:1px;line-height:1px;";
+
+// Le trait de la ligne du temps : 2px au milieu des 12px du point. Il s'arrête au
+// dernier jour.
+function railCells(on) {
+    const side = `<td width="5" style="width:5px;${TINY}">&nbsp;</td>`;
+    return `${side}<td${on ? ' class="rail-line"' : ""} width="2" style="width:2px;${TINY}${on ? "background-color:#d4d4d4;" : ""}">&nbsp;</td>${side}`;
+}
+
+// Moitié haute ou basse du cadre d'un jour. Le contour est un fond de 1px autour,
+// pas une bordure : en mode sombre, Outlook sur iPhone affichait les bordures
+// claires presque blanches.
+function frameCell(top, content) {
+    const outer = top ? "padding:1px 1px 0;border-radius:10px 10px 0 0;" : "padding:0 1px 1px;border-radius:0 0 10px 10px;";
+    const inner = top
+        ? `class="day-head t-time" style="background-color:#f1f4f8;border-radius:9px 9px 0 0;padding:9px 14px;font-size:15px;line-height:1.4;color:#333333;"`
+        : `class="day-body" style="background-color:#ffffff;border-radius:0 0 9px 9px;padding:11px 14px 13px;"`;
+    return `<td style="padding-left:12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;"><tr><td class="day-edge" style="background-color:#d9dfe7;${outer}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;"><tr><td ${inner}>
+${content}
+</td></tr></table>
+</td></tr></table>
+</td>`;
+}
+
 // Un jour sans aucun créneau (pause d'été qui n'est pas affichée, par exemple)
 // reste là aussi : « tous les jours sont gardés ».
-function dayCard(day) {
+//
+// Le point est un caractère, noir en clair et blanc en sombre (choix du 27 déc
+// 2026 : assez de couleurs dans les programmes). Dessiné en fond noir, il
+// disparaîtrait dans Gmail en sombre, qui n'éclaircit que le texte ; et Outlook
+// sur PC en ferait un carré.
+function dayCard(day, isLast) {
+    const head = `<span class="no-detect" style="color:inherit !important;text-decoration:none !important;"><b class="t-head" style="font-weight:700;color:#111111;">${escapeHtml(day.name)}</b>, ${dayMonth(day.date)}</span>`;
     const body = day.rows.length
         ? day.rows.map((row, i) => programHtml(row, i === 0)).join("\n")
         : `<div class="t-muted" style="font-size:15px;color:#555555;line-height:1.45;">Niciun program</div>`;
-    return `<tr><td style="padding:0 0 10px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;">
-<tr><td class="day-edge" style="background-color:#d9dfe7;border-radius:10px;padding:1px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;">
-<tr><td class="day-head t-time" style="background-color:#f1f4f8;border-radius:9px 9px 0 0;padding:9px 14px;font-size:15px;line-height:1.4;color:#333333;"><span class="no-detect" style="color:inherit !important;text-decoration:none !important;"><b class="t-head" style="font-weight:700;color:#111111;">${escapeHtml(day.name)}</b>, ${dayMonth(day.date)}</span></td></tr>
-<tr><td class="day-body" style="background-color:#ffffff;border-radius:0 0 9px 9px;padding:11px 14px 13px;">
-${body}
-</td></tr>
-</table>
-</td></tr>
-</table>
-</td></tr>`;
+    const gap = isLast ? "" : `
+<tr>${railCells(true)}<td height="12" style="height:12px;${TINY}">&nbsp;</td></tr>`;
+    return `<tr><td class="t-head" colspan="3" width="12" valign="middle" align="center" style="width:12px;font-size:16px;line-height:16px;color:#111111;">&#9679;</td>${frameCell(true, head)}</tr>
+<tr>${railCells(!isLast)}${frameCell(false, body)}</tr>${gap}`;
 }
 
 function calendarHtml(days) {
-    return days.map(dayCard).join("\n");
+    return days.map((day, i) => dayCard(day, i === days.length - 1)).join("\n");
 }
 
 // Séparateur des sections : un gris moyen. Le gris très clair d'avant, inversé par
