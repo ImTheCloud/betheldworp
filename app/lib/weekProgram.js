@@ -310,9 +310,6 @@ export function computeProgramCards({ items, dateMetaById, override, eventsMap, 
                 : titleChanged ? t("status_changed_program")
                     : t("status_replaced");
 
-        // Pour les cartes étroites du site, où la phrase entière ne tient pas.
-        const statusShort = timeChanged && titleChanged ? t("status_changed_both_short") : "";
-
         const statusLabel = {
             changed: changedLabel,
             event: t("status_event"),
@@ -335,7 +332,7 @@ export function computeProgramCards({ items, dateMetaById, override, eventsMap, 
         const dm = safeStr(dateMetaById?.[id]?.dm || "");
         const full = safeStr(dateMetaById?.[id]?.full || "");
 
-        // Ce que la modification fait disparaître du créneau, pour le résumé :
+        // Ce que la modification fait disparaître du créneau, pour la note :
         // lundi, le cor bărbătesc prend la place de la soirée des jeunes.
         // Un événement, lui, ne remplace rien : l'invité vient pendant le programme
         // habituel (« în cadrul programului: Seară de rugăciune »).
@@ -353,18 +350,6 @@ export function computeProgramCards({ items, dateMetaById, override, eventsMap, 
                     : ""
             : "";
 
-        // Résumé : un déplacement tient en une seule ligne, sur le jour d'arrivée
-        // (« Zi de post și mijlocire, de marți pe miercuri »).
-        let summaryNote = "";
-        if (status === "moved") {
-            summaryNote = [
-                t("move_summary").replace("{from}", lowerDay(moveSource.day)).replace("{to}", lowerDay(day)),
-                replacesNote,
-            ].filter(Boolean).join(", ");
-        } else {
-            summaryNote = [adminNote, replacesNote].filter(Boolean).join(", ");
-        }
-
         // Activité à une autre heure que le programme habituel annulé : deux
         // cartes. Si elle vient d'un autre jour, elle reste un déplacement ;
         // sinon, c'est un ajout. Le programme habituel reste annulé.
@@ -373,9 +358,6 @@ export function computeProgramCards({ items, dateMetaById, override, eventsMap, 
                 key: `${id}-added`, id, day, title, baseTitle: item?.title || "", note, adminNote,
                 status: status === "moved" ? "moved" : "extra",
                 statusLabel: status === "moved" ? statusLabel : t("status_addition"), timeLabels, dm, full,
-                summaryNote: status === "moved"
-                    ? t("move_summary").replace("{from}", lowerDay(moveSource.day)).replace("{to}", lowerDay(day))
-                    : adminNote,
                 isCancelled: false, isManual: true, isReplaced: false, replacementEventId: "", replacesNote: "",
                 alsoEventIds: [], movedIn: status === "moved",
                 moveSourceId: moveSource?.id || "", moveTargetId: "", inSummary: true,
@@ -383,7 +365,7 @@ export function computeProgramCards({ items, dateMetaById, override, eventsMap, 
             cards.push({
                 key: id, id, day, title: item?.title || "", baseTitle: item?.title || "", note: "", adminNote: "",
                 status: "cancelled", statusLabel: t("status_cancelled"), timeLabels: cleanedTimes.map(formatRange),
-                dm, full, summaryNote: "", isCancelled: true, isManual: false, isReplaced: false,
+                dm, full, isCancelled: true, isManual: false, isReplaced: false,
                 replacementEventId: "", replacesNote: "", alsoEventIds: [], moveSourceId: "", moveTargetId: "",
                 inSummary: true,
             });
@@ -392,8 +374,8 @@ export function computeProgramCards({ items, dateMetaById, override, eventsMap, 
         }
 
         if (!displaced) cards.push({
-            key: id, id, day, title, baseTitle: item?.title || "", note, adminNote, status, statusLabel, statusShort,
-            timeLabels, dm, full, summaryNote, isCancelled, isManual, isReplaced, replacementEventId,
+            key: id, id, day, title, baseTitle: item?.title || "", note, adminNote, status, statusLabel,
+            timeLabels, dm, full, isCancelled, isManual, isReplaced, replacementEventId,
             replacesNote,
             // Autres événements du même programme (alsoEvents) : jamais de carte
             // à eux dans le programme de la semaine, la carte du créneau garde
@@ -415,7 +397,6 @@ export function computeProgramCards({ items, dateMetaById, override, eventsMap, 
                 baseTitle: "",
                 note: "",
                 adminNote: "",
-                summaryNote: "",
                 status: "extra",
                 statusLabel: t("status_addition"),
                 timeLabels: splitTimes(additionEvent.time),
@@ -431,36 +412,5 @@ export function computeProgramCards({ items, dateMetaById, override, eventsMap, 
         }
     });
 
-    // Le résumé reprend les cartes à signaler, et, juste sous l'événement
-    // principal d'un créneau, les autres événements du même programme
-    // (alsoEvents). Ceux-ci n'ont pas de carte : la grille garde une carte
-    // par créneau, le résumé dit tout ce qui se passe.
-    const changes = [];
-    cards.forEach((c) => {
-        if (c.inSummary) changes.push(c);
-        (c.alsoEventIds || []).forEach((alsoId) => {
-            const ev = eventsMap.get(alsoId);
-            if (!ev) return;
-            const during = c.baseTitle ? t("during").replace("{title}", c.baseTitle) : "";
-            changes.push({
-                key: `${c.key}-also-${alsoId}`,
-                id: c.id,
-                day: c.day,
-                title: ev.title,
-                status: "event",
-                statusLabel: t("status_event"),
-                summaryNote: during,
-                eventId: alsoId,
-                inSummary: true,
-            });
-        });
-    });
-
-    // Le titre du résumé dit ce qu'il contient : des événements seuls ne sont pas
-    // des « changements ».
-    const hasEventsOnly = changes.length > 0 && changes.every((c) => c.status === "event" || c.status === "extra");
-    const hasNoEvents = changes.every((c) => c.status !== "event" && c.status !== "extra");
-    const changesTitle = hasEventsOnly ? t("events_title") : hasNoEvents ? t("changes_title") : t("changes_events_title");
-
-    return { cards, changes, changesTitle };
+    return { cards };
 }

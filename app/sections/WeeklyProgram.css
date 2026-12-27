@@ -93,441 +93,291 @@
     overflow: hidden;
 }
 
-/* Neuf créneaux par semaine : trois colonnes sur grand écran (trois rangées
-   pleines), deux colonnes sur tablette et téléphone. */
-.program-grid {
-    --program-gap: 16px;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--program-gap);
-    margin-bottom: 0;
-    align-items: stretch;
-}
-
-/* Une carte « Extra » en plus laisse une carte seule sur la dernière rangée :
-   elle se place au milieu. */
-.program-grid > .program-card:last-child:nth-child(3n + 1) {
-    grid-column: 2 / 3;
-}
-
+/* ── Programme de la semaine ──
+   Choix du 27 déc 2026, dans l'esprit de la newsletter : des cadres sobres et
+   une ligne du temps. Sur téléphone, un cadre par jour et le trait à gauche ;
+   sur grand écran, un cadre par programme, trois rangées de trois. */
 .program-card {
-    position: relative;
-    container: program-card / inline-size;
-    padding: 0;
-    border-radius: 18px;
-    border: 1px solid rgba(10, 42, 67, 0.15);
-    background: linear-gradient(180deg, rgba(10, 42, 67, 0.03) 0%, rgba(10, 42, 67, 0.01) 100%);
-    transition: transform 0.25s ease, border-color 0.25s ease;
-    min-height: 156px;
     min-width: 0;
-    /* visible : la languette de statut déborde au-dessus du bord. */
-    overflow: visible;
-    display: flex;
-    flex-direction: column;
-}
-
-.program-card:hover {
-    transform: translateY(-4px);
-    border-color: rgba(10, 42, 67, 0.25);
-}
-
-.program-cardInnerFlat {
-    padding: 20px 18px;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    flex: 1 1 auto;
-    height: 100%;
-}
-
-.program-cardTop {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 2px 8px;
-    margin-bottom: 12px;
-    min-width: 0;
-}
-
-.program-card--clickable .program-cardTop,
-.program-card--info .program-cardTop {
-    padding-inline-end: 10px;
-}
-
-.program-day {
-    flex: 1 1 0%;
-    min-width: min-content;
-    font-size: 12px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    line-height: 1.25;
-    color: rgba(10, 42, 67, 0.55);
-    margin: 0;
-}
-
-.program-activity {
-    font-size: 17px;
-    font-weight: 800;
-    line-height: 1.3;
+    border: 1px solid #d9dfe7;
+    border-radius: 12px;
+    background: #ffffff;
+    overflow: hidden;
     color: #0a2a43;
-    margin: 0 0 18px 0;
-    letter-spacing: -0.015em;
-    flex-grow: 1;
 }
 
-.program-bottomRow {
+.program-cardHead {
+    padding: 9px 14px;
+    background: #f1f4f8;
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.program-cardHead strong {
+    font-weight: 800;
+}
+
+.program-cardBody {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    min-width: 0;
-    margin-top: auto;
+    gap: 10px;
+    padding: 12px 14px;
 }
 
-.program-timeLine {
-    flex: 0 1 auto;
+.program-cardText {
+    flex: 1;
     min-width: 0;
-    max-width: 100%;
-    display: inline-flex;
-    align-items: center;
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1.25;
-    color: #164678;
-    background: rgba(22, 70, 120, 0.06);
-    padding: 7px 12px;
-    border-radius: 8px;
     overflow-wrap: break-word;
 }
 
-.program-dateFixed {
-    flex-shrink: 0;
-    font-size: 12px;
+.program-activity {
+    font-size: 16px;
     font-weight: 700;
-    line-height: 1.25;
-    color: rgba(10, 42, 67, 0.45);
+    line-height: 1.35;
+}
+
+.program-activity + .program-activity {
+    margin-top: 4px;
+}
+
+.program-when {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 12px;
+    padding-top: 2px;
+    font-size: 15px;
+    line-height: 1.45;
+    color: #33475a;
+}
+
+.program-time {
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
 }
 
-@container program-card (inline-size < 200px) {
-    .program-cardInnerFlat {
-        padding-inline: 14px;
-    }
-
-    .program-timeLine {
-        font-size: 12px;
-        padding: 5px 9px;
-    }
-}
-
-/* ── Statuts ──
-   Une carte modifiée ou annulée reste blanche : le statut tient dans une
-   petite étiquette lisible à côté du jour, et la note explique ce qui change.
-   Les anciennes cartes entièrement colorées, avec « MODIFICAT » écrit à la
-   verticale, étaient bruyantes et se lisaient mal sur téléphone. */
 .program-status {
-    flex-shrink: 0;
-    font-size: 11px;
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: 0.02em;
-    padding: 5px 8px;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    white-space: nowrap;
-}
-
-/* Mêmes fonds et mêmes bordures dans le résumé et sur les cartes. Fonds opaques :
-   sur une carte, la pastille coupe la bordure du haut. */
-.program-status--cancelled,
-.program-status--movedFrom {
-    color: #b91c1c;
-    background: #fdecec;
-    border-color: rgba(220, 38, 38, 0.28);
-}
-
-.program-status--changed,
-.program-status--moved {
-    color: #92600a;
-    background: #fcf1da;
-    border-color: rgba(217, 155, 25, 0.4);
-}
-
-.program-status--event {
-    color: #0f4c8a;
-    background: #dde9fb;
-    border-color: rgba(37, 99, 235, 0.38);
-}
-
-.program-status--extra {
-    color: #15803d;
-    background: #e3f5e9;
-    border-color: rgba(22, 163, 74, 0.32);
-}
-
-/* Languette posée sur le bord du haut de la carte, en position absolue pour ne
-   prendre aucune hauteur. */
-.program-status--tag {
-    position: absolute;
-    top: -9px;
-    left: 14px;
-    z-index: 4;
-}
-
-/* « Oră și program modificate » dépasse d'une carte d'une demi-largeur de
-   téléphone : là, « Oră și program » suffit, le résumé dit la phrase entière. */
-.program-statusShort {
-    display: none;
-}
-
-@container program-card (inline-size < 200px) {
-    .program-statusFull {
-        display: none;
-    }
-
-    .program-statusShort {
-        display: inline;
-    }
-
-    .program-status--tag {
-        left: 8px;
-        letter-spacing: 0;
-    }
+    font-weight: 700;
 }
 
 .program-note {
-    margin: -10px 0 14px;
+    padding-top: 2px;
     font-size: 13px;
-    font-weight: 600;
-    line-height: 1.4;
-    color: rgba(10, 42, 67, 0.62);
+    line-height: 1.45;
+    color: #55677a;
 }
 
-.program-card--cancelled,
-.program-card--movedFrom {
-    background: #fbfbfc;
+.program-chevron {
+    flex-shrink: 0;
+    color: #8c9aa8;
 }
 
-.program-card--cancelled .program-activity,
-.program-card--movedFrom .program-activity {
-    color: rgba(10, 42, 67, 0.45);
+/* Le titre et le mot du changement prennent la couleur, rien d'autre. */
+.program-card--cancelled :is(.program-activity, .program-status) {
+    color: #c62222;
 }
 
-.program-card--cancelled .program-timeLine,
-.program-card--movedFrom .program-timeLine {
-    background: transparent;
-    color: rgba(10, 42, 67, 0.45);
-    border: 1px solid rgba(10, 42, 67, 0.12);
+.program-card--changed :is(.program-activity, .program-status) {
+    color: #a34a08;
 }
 
-.program-card--changed .program-timeLine {
-    color: #92600a;
-    background: rgba(217, 155, 25, 0.14);
+.program-card--event :is(.program-activity, .program-status) {
+    color: #1d5fae;
 }
 
-.program-card--moved .program-timeLine {
-    color: #92600a;
-    background: rgba(217, 155, 25, 0.14);
-}
-
-.program-card--event .program-timeLine {
-    color: #0f4c8a;
-    background: rgba(37, 99, 235, 0.1);
-}
-
-.program-card--extra .program-timeLine {
+.program-card--extra :is(.program-activity, .program-status) {
     color: #15803d;
-    background: rgba(22, 163, 74, 0.1);
 }
 
-/* ── Résumé des changements de la semaine, au-dessus de la grille ── */
-.program-changes {
-    margin: 0 0 18px;
-    padding: 14px 16px;
-    border-radius: 16px;
-    background: linear-gradient(180deg, rgba(10, 42, 67, 0.03) 0%, rgba(10, 42, 67, 0.01) 100%);
-    border: 1px solid rgba(10, 42, 67, 0.15);
-}
-
-.program-changesTitle {
-    font-size: 15px;
-    font-weight: 800;
-    color: #0a2a43;
-    margin-bottom: 10px;
-}
-
-.program-changesList {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    /* Une colonne pour les pastilles, aussi large que la plus longue
-       (« Oră și program modificate ») : les textes restent alignés, chaque
-       pastille garde sa largeur. */
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    column-gap: 10px;
-    row-gap: 9px;
-}
-
-.program-changesItem {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    align-items: start;
-    min-width: 0;
-}
-
-.program-changesItem .program-status {
-    justify-self: start;
-    min-width: 72px;
-    text-align: center;
-    /* La bordure ne doit pas décaler la pastille du texte. */
-    padding-block: 4px;
-}
-
-.program-changesText {
-    min-width: 0;
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.4;
-    color: #0a2a43;
-}
-
-.program-changesText strong {
-    font-weight: 800;
-}
-
-.program-changesNote {
-    display: block;
-    font-size: 13px;
-    font-weight: 600;
-    color: rgba(10, 42, 67, 0.6);
-}
-
-.program-card--clickable,
 .program-card--info {
     cursor: pointer;
-    transition: transform 0.15s ease;
+    transition: border-color 0.15s ease;
 }
 
-.program-card--clickable:hover,
-.program-card--info:hover {
-    transform: translateY(-2px);
+.program-card--info:focus-visible {
+    outline: 2px solid #0a2a43;
+    outline-offset: -2px;
 }
 
-@media (hover: none) {
-    .program-card--clickable:hover,
+@media (hover: hover) {
     .program-card--info:hover {
-        transform: none;
+        border-color: #a9b5c2;
+    }
+
+    .program-card--info:hover .program-chevron {
+        color: #0a2a43;
     }
 }
 
-.program-card--clickable:focus-visible,
-.program-card--info:focus-visible {
-    outline: 2px solid #0a2a43;
-    outline-offset: 3px;
+.program-item {
+    position: relative;
 }
 
-.program-card--clickable::before,
-.program-card--info::before {
+.program-dot {
+    position: absolute;
+    z-index: 1;
+    border-radius: 50%;
+    background: #0a2a43;
+}
+
+.program-item::before {
     content: "";
     position: absolute;
-    top: 0;
-    right: 0;
-    width: 24px;
-    height: 24px;
-    background: linear-gradient(225deg, rgba(10, 42, 67, 0.16) 50%, transparent 50%);
-    border-radius: 0 17px 0 0;
-    pointer-events: none;
-    z-index: 2;
+    background: #d2d9e0;
 }
 
-.program-card--clickable::after,
-.program-card--info::after {
-    content: "↗";
-    position: absolute;
-    top: 2px;
-    right: 4px;
-    font-size: 8px;
-    font-weight: 900;
-    color: rgba(10, 42, 67, 0.6);
-    pointer-events: none;
-    z-index: 3;
+@media (max-width: 899px) {
+    .program-wideOnly {
+        display: none;
+    }
+
+    .program-grid {
+        max-width: 640px;
+        margin: 0 auto;
+    }
+
+    .program-item {
+        padding-left: 24px;
+    }
+
+    .program-item.is-dayEnd:not(:last-child) {
+        padding-bottom: 12px;
+    }
+
+    /* Le blanc autour du point coupe le trait, comme dans la newsletter. */
+    .program-dot {
+        top: 16px;
+        left: 3px;
+        width: 8px;
+        height: 8px;
+        box-shadow: 0 0 0 4px #ffffff;
+    }
+
+    .program-item::before {
+        top: 0;
+        bottom: 0;
+        left: 6px;
+        width: 2px;
+    }
+
+    .program-item:first-child::before {
+        top: 20px;
+    }
+
+    .program-item.is-lastDay::before {
+        bottom: auto;
+        height: 20px;
+    }
+
+    .program-item.is-sameDay .program-dot,
+    .program-item.is-lastDay.is-sameDay::before {
+        display: none;
+    }
+
+    /* Plusieurs programmes le même jour : un seul cadre. */
+    .program-item:not(.is-dayEnd) .program-card {
+        border-bottom: 0;
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+
+    .program-item.is-sameDay .program-card {
+        border-top: 0;
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+    }
+
+    .program-item.is-sameDay .program-cardBody {
+        padding-top: 2px;
+    }
+
+    /* Le jour est déjà écrit en haut du cadre ; il reste lu à voix haute. */
+    .program-item.is-sameDay .program-cardHead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
 }
 
-/* ── Bordure et coin « ↗ » aux couleurs du statut ──
-   Toute carte qui porte une languette a une bordure franche de la même
-   couleur, et le petit coin cliquable en haut à droite prend cette couleur
-   aussi, au lieu du bleu nuit des cartes ordinaires. */
-.program-card--cancelled,
-.program-card--movedFrom,
-.program-card--changed,
-.program-card--moved,
-.program-card--event,
-.program-card--extra {
-    border-width: 1.5px;
-}
+@media (min-width: 900px) {
+    .program-narrowOnly {
+        display: none;
+    }
 
-.program-card--cancelled,
-.program-card--movedFrom {
-    border-color: rgba(220, 38, 38, 0.55);
-}
+    .program-header {
+        margin-bottom: 28px;
+    }
 
-.program-card--changed,
-.program-card--moved {
-    border-color: rgba(217, 155, 25, 0.8);
-}
+    .program-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 22px 24px;
+    }
 
-.program-card--event {
-    border-color: rgba(37, 99, 235, 0.6);
-}
+    .program-item {
+        display: flex;
+        min-width: 0;
+        padding-top: 28px;
+    }
 
-.program-card--extra {
-    border-color: rgba(22, 163, 74, 0.6);
-}
+    .program-card {
+        flex: 1;
+    }
 
-.program-card--cancelled.program-card--info::before,
-.program-card--movedFrom.program-card--info::before {
-    background: linear-gradient(225deg, rgba(220, 38, 38, 0.3) 50%, transparent 50%);
-}
+    .program-cardBody {
+        align-items: flex-start;
+    }
 
-.program-card--cancelled.program-card--info::after,
-.program-card--movedFrom.program-card--info::after {
-    color: #b91c1c;
-}
+    .program-chevron {
+        margin-top: 3px;
+    }
 
-.program-card--changed.program-card--info::before,
-.program-card--moved.program-card--info::before {
-    background: linear-gradient(225deg, rgba(217, 155, 25, 0.4) 50%, transparent 50%);
-}
+    .program-dot {
+        top: 2px;
+        left: 50%;
+        width: 12px;
+        height: 12px;
+        margin-left: -6px;
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 0 2px #cbd3dc;
+    }
 
-.program-card--changed.program-card--info::after,
-.program-card--moved.program-card--info::after {
-    color: #92600a;
-}
+    /* La ligne traverse la rangée, du premier point au dernier. */
+    .program-item::before {
+        top: 7px;
+        left: -12px;
+        right: -12px;
+        height: 2px;
+        background: #cbd3dc;
+    }
 
-.program-card--event.program-card--info::before {
-    background: linear-gradient(225deg, rgba(37, 99, 235, 0.3) 50%, transparent 50%);
-}
+    .program-item:nth-child(3n + 1)::before {
+        left: 50%;
+    }
 
-.program-card--event.program-card--info::after {
-    color: #0f4c8a;
-}
+    .program-item:nth-child(3n)::before,
+    .program-item:last-child::before {
+        right: 50%;
+    }
 
-.program-card--extra.program-card--info::before {
-    background: linear-gradient(225deg, rgba(22, 163, 74, 0.3) 50%, transparent 50%);
-}
+    /* Du point au cadre. */
+    .program-item::after {
+        content: "";
+        position: absolute;
+        top: 14px;
+        left: 50%;
+        width: 2px;
+        height: 14px;
+        margin-left: -1px;
+        background: #cbd3dc;
+    }
 
-.program-card--extra.program-card--info::after {
-    color: #15803d;
-}
-
-.program-card--clickable:hover::after,
-.program-card--info:hover::after {
-    opacity: 1;
+    /* Un programme en plus, seul sur la dernière rangée : au milieu. */
+    .program-item:last-child:nth-child(3n + 1) {
+        grid-column: 2;
+    }
 }
 
 .program-summerNotice {
@@ -580,39 +430,9 @@
     font-weight: 500;
 }
 
-@media (max-width: 1023px) {
-    .program-grid {
-        --program-gap: 16px;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    /* La dernière carte garde sa taille normale, même seule sur sa rangée. */
-    .program-grid > .program-card:last-child:nth-child(3n + 1) {
-        grid-column: auto;
-    }
-
-    .program-card {
-        min-height: 140px;
-    }
-
-    .program-cardInnerFlat {
-        padding: 18px;
-    }
-
-    .program-activity {
-        font-size: 17px;
-    }
-}
-
-/* Téléphone : mêmes cartes qu'ailleurs, mais resserrées pour voir le plus de
-   jours possible sur un écran, même avec la barre d'adresse du navigateur. */
 @media (max-width: 600px) {
     .program-section {
-        padding: 28px 12px 20px;
-    }
-
-    .program-header {
-        margin-bottom: 16px;
+        padding: 28px 14px 20px;
     }
 
     .program-title {
@@ -620,94 +440,16 @@
         margin-bottom: 6px;
     }
 
-    .program-subtitle {
-        font-size: 14px;
-    }
-
     .program-weekNav {
         max-width: 100%;
         gap: 8px;
     }
 
-    /* 12 px entre les rangées : la place de la languette de statut. */
-    .program-grid {
-        gap: 12px 8px;
-    }
-
-    .program-card {
-        min-height: 0;
-        border-radius: 14px;
-    }
-
-    .program-cardInnerFlat {
-        padding: 11px 11px 10px;
-    }
-
-    .program-cardTop {
-        margin-bottom: 5px;
-        gap: 2px 6px;
-    }
-
-    .program-day {
-        font-size: 11px;
-    }
-
-    .program-activity {
-        font-size: 15px;
-        line-height: 1.25;
-        margin-bottom: 8px;
-    }
-
-    .program-timeLine {
-        font-size: 11.5px;
-        padding: 4px 7px;
-        border-radius: 7px;
-    }
-
-    .program-dateFixed {
-        font-size: 11px;
-    }
-
-    .program-status {
-        font-size: 10.5px;
-        padding: 4px 7px;
-    }
-
-    .program-note {
-        margin: -4px 0 8px;
-        font-size: 12px;
+    /* « 30 novembre au 6 décembre 2026 » passe à la ligne au lieu d'être coupé. */
+    .program-subtitle {
         line-height: 1.3;
-    }
-
-    .program-card--info::before {
-        width: 20px;
-        height: 20px;
-        border-radius: 0 13px 0 0;
-    }
-
-    .program-changes {
-        padding: 10px 12px;
-        margin-bottom: 16px;
-    }
-
-    .program-changesTitle {
-        font-size: 14px;
-        margin-bottom: 8px;
-    }
-
-    /* La pastille au-dessus du texte : à côté, « Oră și program modificate »
-       prendrait la moitié de l'écran. */
-    .program-changesList {
-        grid-template-columns: minmax(0, 1fr);
-        row-gap: 10px;
-    }
-
-    .program-changesItem {
-        row-gap: 4px;
-    }
-
-    .program-changesText {
-        font-size: 13px;
+        white-space: normal;
+        text-wrap: balance;
     }
 }
 

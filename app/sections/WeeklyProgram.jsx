@@ -8,7 +8,7 @@ import { formatDisplayTime, makeT } from "../lib/i18n";
 import tr from "../translations/WeeklyProgram.json";
 import { isSummerBreakWeek } from "../lib/programSchedule";
 import {
-    PROGRAM_SLOTS, buildDateMeta, computeProgramCards, getBrusselsWeekRange, normalizeActivityTitle,
+    PROGRAM_SLOTS, DAY_INDEX_BY_SLOT, buildDateMeta, computeProgramCards, getBrusselsWeekRange, normalizeActivityTitle,
     normalizeWeekOverride, pickByLang, weekKeyOf, getISOWeekYearAndNumberUTC, EMPTY_OVERRIDE,
 } from "../lib/weekProgram";
 
@@ -205,6 +205,17 @@ function FAQItem({ question, answer, index, isOpen, onToggle }) {
     );
 }
 
+// Un texte qui change entre grand écran et téléphone (le CSS montre le bon).
+function VariantText({ wide, narrow }) {
+    if (wide === narrow) return wide;
+    return (
+        <>
+            <span className="program-wideOnly">{wide}</span>
+            <span className="program-narrowOnly">{narrow}</span>
+        </>
+    );
+}
+
 function getLocaleFromLang(lang) {
     const l = safeStr(lang).toLowerCase();
     if (l.startsWith("fr")) return "fr-BE";
@@ -231,6 +242,23 @@ function formatWeekRangeLong(startUTC, endUTC, lang) {
     const liaison = { ro: "până la", fr: "au", nl: "tot", en: "to" }[safeStr(lang).slice(0, 2).toLowerCase()] || "au";
     return `${startPart} ${liaison} ${endPart} ${yearPart}`;
 }
+
+// « Luni, 28 decembrie » : le jour en gras, la virgule là où la langue la met.
+function formatDayMonth(date, lang) {
+    return new Intl.DateTimeFormat(getLocaleFromLang(lang), { day: "numeric", month: "long", timeZone: "Europe/Brussels" }).format(date);
+}
+
+const DAY_SEPARATOR = { ro: ", ", en: ", ", fr: " ", nl: " " };
+
+// Une couleur par sorte de changement, les mêmes que dans la newsletter.
+const KIND_BY_STATUS = {
+    cancelled: "cancelled",
+    movedFrom: "cancelled",
+    changed: "changed",
+    moved: "changed",
+    event: "event",
+    extra: "extra",
+};
 
 export default function Program() {
     const { lang } = useLang();
@@ -384,12 +412,9 @@ export default function Program() {
         return m;
     }, [donnees, lang]);
 
-    // Toutes les cartes de la semaine, calculées une fois par le module partagé
-    // avec la newsletter : la grille, le résumé en haut et l'e-mail de la semaine
-    // lisent la même liste, donc disent la même chose.
-    // Les créneaux coupés par la pause d'été n'entrent pas dans le résumé :
-    // l'avis d'été au-dessus de la grille l'explique déjà.
-    const { cards: computedCards, changes: programChanges, changesTitle } = computeProgramCards({
+    // Toutes les cartes de la semaine, calculées par le module partagé avec la
+    // newsletter : le site et l'e-mail de la semaine disent la même chose.
+    const { cards: computedCards } = computeProgramCards({
         items: LOCAL_PROGRAM_ITEMS,
         dateMetaById,
         override: overrideData,
@@ -428,8 +453,27 @@ export default function Program() {
             })
             : null;
         return { ...card, onActivate };
+    }).map((card, i, all) => {
+        // Sur téléphone, les programmes d'un même jour partagent un cadre ; sur
+        // grand écran, chacun a le sien. Le CSS choisit, ces repères l'aident.
+        const dayOf = (c) => (c ? DAY_INDEX_BY_SLOT[c.id] : -1);
+        const isSunday = card.id === "sun_am" || card.id === "sun_pm";
+        const note = [card.note, card.replacesNote].filter(Boolean).join(", ");
+        return {
+            ...card,
+            kind: KIND_BY_STATUS[card.status] || "normal",
+            isSameDay: dayOf(all[i - 1]) === dayOf(card),
+            isDayEnd: dayOf(all[i + 1]) !== dayOf(card),
+            isLastDay: dayOf(all[all.length - 1]) === dayOf(card),
+            dayShort: isSunday ? t("day_sun") : card.day,
+            // « Duminică » tout court en tête du cadre : c'est alors le titre qui
+            // dit le matin ou le soir.
+            titleShort: isSunday && card.baseTitle && card.title === card.baseTitle ? t(`act_${card.id}_long`) : card.title,
+            alsoTitles: (card.alsoEventIds || []).map((id) => eventsMap.get(id)?.title).filter(Boolean),
+            noteText: note.charAt(0).toUpperCase() + note.slice(1),
+            dateLong: dateMetaById[card.id] ? formatDayMonth(dateMetaById[card.id].date, lang) : "",
+        };
     });
-
 
     return (
         <>
@@ -472,65 +516,59 @@ export default function Program() {
                     </div>
                 )}
 
-                {programChanges.length > 0 && (
-                    <div className="program-changes" role="note">
-                        <div className="program-changesTitle">{changesTitle}</div>
-                        <ul className="program-changesList">
-                            {programChanges.map((c) => (
-                                <li key={c.key} className="program-changesItem">
-                                    <span className={`program-status program-status--${c.status}`}>{c.statusLabel}</span>
-                                    <span className="program-changesText">
-                                        <strong>{c.day}</strong> {c.title}
-                                        {c.summaryNote && <span className="program-changesNote">{c.summaryNote}</span>}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                )}
-
                 <div className="program-grid">
                     {programCards.map((card) => (
-                        <article
+                        <div
                             key={card.key}
-                            className={`program-card program-card--${card.status}${card.onActivate ? " program-card--info" : ""}`}
-                            onClick={card.onActivate || undefined}
-                            role={card.onActivate ? "button" : undefined}
-                            tabIndex={card.onActivate ? 0 : undefined}
-                            onKeyDown={card.onActivate ? (e) => {
-                                if (e.key !== "Enter" && e.key !== " ") return;
-                                e.preventDefault();
-                                card.onActivate();
-                            } : undefined}
+                            className={[
+                                "program-item",
+                                card.isSameDay && "is-sameDay",
+                                card.isDayEnd && "is-dayEnd",
+                                card.isLastDay && "is-lastDay",
+                            ].filter(Boolean).join(" ")}
                         >
-                            {/* L'étiquette est posée à cheval sur le bord du haut : lisible,
-                                horizontale, et sans agrandir la carte sur téléphone. */}
-                            {card.statusLabel && (
-                                <span className={`program-status program-status--tag program-status--${card.status}`}>
-                                    {card.statusShort ? (
-                                        <>
-                                            <span className="program-statusFull">{card.statusLabel}</span>
-                                            <span className="program-statusShort">{card.statusShort}</span>
-                                        </>
-                                    ) : card.statusLabel}
-                                </span>
-                            )}
-                            <div className="program-cardInnerFlat">
-                                <div className="program-cardTop">
-                                    <div className="program-day">{card.day}</div>
-                                    {card.dm && <div className="program-dateFixed" title={card.full}>{card.dm}</div>}
+                            <span className="program-dot" aria-hidden="true" />
+                            <article
+                                className={`program-card program-card--${card.kind}${card.onActivate ? " program-card--info" : ""}`}
+                                onClick={card.onActivate || undefined}
+                                role={card.onActivate ? "button" : undefined}
+                                tabIndex={card.onActivate ? 0 : undefined}
+                                onKeyDown={card.onActivate ? (e) => {
+                                    if (e.key !== "Enter" && e.key !== " ") return;
+                                    e.preventDefault();
+                                    card.onActivate();
+                                } : undefined}
+                            >
+                                <div className="program-cardHead">
+                                    <strong>
+                                        <VariantText wide={card.day} narrow={card.dayShort} />
+                                    </strong>
+                                    {card.dateLong && `${DAY_SEPARATOR[lang] || " "}${card.dateLong}`}
                                 </div>
-                                <div className="program-activity">{card.title}</div>
-                                {card.note && <div className="program-note">{card.note}</div>}
-                                {card.timeLabels.length > 0 && (
-                                    <div className="program-bottomRow">
-                                        {card.timeLabels.map((label) => (
-                                            <div key={label} className="program-timeLine">{formatDisplayTime(label, lang)}</div>
+                                <div className="program-cardBody">
+                                    <div className="program-cardText">
+                                        <div className="program-activity">
+                                            <VariantText wide={card.title} narrow={card.titleShort} />
+                                        </div>
+                                        {card.alsoTitles.map((title) => (
+                                            <div key={title} className="program-activity">{title}</div>
                                         ))}
+                                        <div className="program-when">
+                                            {card.timeLabels.map((label) => (
+                                                <span key={label} className="program-time">{formatDisplayTime(label, lang)}</span>
+                                            ))}
+                                            {card.statusLabel && <span className="program-status">{card.statusLabel}</span>}
+                                        </div>
+                                        {card.noteText && <div className="program-note">{card.noteText}</div>}
                                     </div>
-                                )}
-                            </div>
-                        </article>
+                                    {card.onActivate && (
+                                        <svg className="program-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                            <path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                                        </svg>
+                                    )}
+                                </div>
+                            </article>
+                        </div>
                     ))}
                 </div>
 
