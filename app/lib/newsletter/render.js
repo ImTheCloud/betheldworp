@@ -91,27 +91,26 @@ function stripGreeting(text) {
     return String(text || "").replace(/^\s*pacea domnului[^\n]*\n/i, "");
 }
 
-// ── Pastilles (à côté du titre), mêmes mots et mêmes couleurs que le site ──
-//   ANULAT     rouge  annulé
-//   MUTAT      jaune  remplace l'activité habituelle à la même heure, venu d'un autre jour
-//   MODIFICAT  jaune  titre ou heure changés sur place
-//   PROGRAM SPECIAL  vert  programme en plus du programme habituel (« Adăugat » seul
+// ── Pastilles (après l'heure), mêmes mots que sur le site ──
+//   ANULAT           annulé
+//   MUTAT            remplace l'activité habituelle à la même heure, venu d'un autre jour
+//   MODIFICAT        titre ou heure changés sur place
+//   PROGRAM SPECIAL  programme en plus du programme habituel (« Adăugat » seul
 //                    ne disait pas ce qui était ajouté, choix du 22 nov 2026)
-//   ANUNȚ      bleu   événement, invité ou annonce (ex. la chorale partie à Graz)
+//   ANUNȚ            événement, invité ou annonce (ex. la chorale partie à Graz)
 
 const BADGES = {
-    moved: { label: "MUTAT", cls: "badge-mut", bg: "#f1f5f9", border: "#f0c76a", color: "#92600a" },
-    changed: { label: "MODIFICAT", cls: "badge-mut", bg: "#f1f5f9", border: "#f0c76a", color: "#92600a" },
-    extra: { label: "PROGRAM SPECIAL", cls: "badge-nou", bg: "#f1f5f9", border: "#86efac", color: "#15803d" },
-    event: { label: "ANUNȚ", cls: "badge-ev", bg: "#f1f5f9", border: "#93b4ef", color: "#0f4c8a" },
-    cancelled: { label: "ANULAT", cls: "badge-an", bg: "#f1f5f9", border: "#f3b4b4", color: "#b91c1c" },
-    movedFrom: { label: "ANULAT", cls: "badge-an", bg: "#f1f5f9", border: "#f3b4b4", color: "#b91c1c" },
+    moved: "MUTAT",
+    changed: "MODIFICAT",
+    extra: "PROGRAM SPECIAL",
+    event: "ANUNȚ",
+    cancelled: "ANULAT",
+    movedFrom: "ANULAT",
 };
 
 function badge(status) {
-    const b = BADGES[status];
-    if (!b) return "";
-    return `<span class="${b.cls}" style="display:inline-block;padding:2px 8px;border-radius:999px;background-color:${b.bg};border:1px solid ${b.border};color:${b.color};font-size:10px;font-weight:900;letter-spacing:0.6px;line-height:1.4;vertical-align:2px;white-space:nowrap;">${b.label}</span>`;
+    if (!BADGES[status]) return "";
+    return `<span class="tone" style="display:inline-block;padding:3px 9px;border-radius:999px;background-color:${TONES[chipKind(status)]};color:#ffffff;font-size:10px;font-weight:900;letter-spacing:0.6px;line-height:1.4;vertical-align:1px;white-space:nowrap;">${BADGES[status]}</span>`;
 }
 
 // Séparateurs : un gris moyen. Le gris très clair d'avant, inversé par le mode
@@ -120,19 +119,17 @@ const RULE = "#cbd5e1";
 
 // ── Boîte du jour ──
 
-// Couleurs par nature de changement, sur la boîte du jour, l'heure et le
-// titre (la note reste neutre, choix du 23 nov 2026) :
-//   gris   programme habituel
-//   bleu   événement, invité, annonce
-//   vert   programme ajouté
-//   jaune  déplacé ou modifié à la place de l'activité habituelle
-//   rouge  annulé (y compris le jour de départ d'un déplacement)
-const CHIPS = {
-    n: { cls: "chip-n", bg: "#f1f5f9", border: "#e2e8f0", lbl: "#64748b", num: "#0f172a", time: "#475569", timeCls: "t-time", title: "#0f172a", titleCls: "t-head" },
-    s: { cls: "chip-s", bg: "#f1f5f9", border: "#86efac", lbl: "#16a34a", num: "#16a34a", time: "#15803d", timeCls: "t-added", title: "#15803d", titleCls: "t-added" },
-    e: { cls: "chip-e", bg: "#f1f5f9", border: "#93b4ef", lbl: "#0f4c8a", num: "#0f4c8a", time: "#0f4c8a", timeCls: "t-event", title: "#0f4c8a", titleCls: "t-event" },
-    m: { cls: "chip-m", bg: "#f1f5f9", border: "#f0c76a", lbl: "#92600a", num: "#92600a", time: "#92600a", timeCls: "t-moved", title: "#92600a", titleCls: "t-moved" },
-    c: { cls: "chip-c", bg: "#f1f5f9", border: "#fca5a5", lbl: "#dc2626", num: "#dc2626", time: "#dc2626", timeCls: "t-cancel", title: "#dc2626", titleCls: "t-cancel" },
+// Couleurs par nature de changement. Elles ne servent que de fond, au bandeau du
+// jour et à la pastille, avec un texte blanc ; titres et heures restent neutres.
+// Gmail recolore lui-même le mail en mode sombre, sans lire nos règles : les
+// titres rouges sur boîte claire y devenaient presque illisibles. Ces tons
+// moyens restent reconnaissables et lisibles même inversés (27 déc 2026).
+const TONES = {
+    n: "#64748b", // programme habituel
+    s: "#2b8a4f", // vert : programme ajouté
+    e: "#2f74c8", // bleu : événement, invité, annonce
+    m: "#a96a12", // jaune foncé : déplacé ou modifié
+    c: "#d13f3f", // rouge : annulé (y compris le jour de départ d'un déplacement)
 };
 
 function chipKind(status) {
@@ -143,13 +140,13 @@ function chipKind(status) {
     return "s";
 }
 
+// Une feuille de calendrier : le jour sur un bandeau de couleur, la date dessous.
 // Toujours la même taille, avec ou sans note (choix du 23 nov 2026).
 function dayChip(kind, dayName, dateUTC) {
-    const c = CHIPS[kind];
-    return `<div class="${c.cls}" style="width:58px;background-color:${c.bg};border:1px solid ${c.border};border-radius:10px;padding:6px 0 5px;text-align:center;">
-<div class="${c.cls}-lbl" style="font-size:9px;font-weight:900;color:${c.lbl};letter-spacing:0.2px;line-height:1.1;white-space:nowrap;text-transform:uppercase;">${escapeHtml(dayName.toUpperCase())}</div>
-<div class="${c.cls}-num" style="font-size:20px;font-weight:900;color:${c.num};line-height:1.15;padding-top:1px;">${dateUTC.getUTCDate()}</div>
-</div>`;
+    return `<table role="presentation" width="58" cellpadding="0" cellspacing="0" style="border-collapse:separate;width:58px;">
+<tr><td class="tone" align="center" style="background-color:${TONES[kind]};border-radius:9px 9px 0 0;padding:5px 0 4px;font-size:9px;font-weight:900;color:#ffffff;letter-spacing:0.2px;line-height:1.1;white-space:nowrap;text-transform:uppercase;">${escapeHtml(dayName.toUpperCase())}</td></tr>
+<tr><td class="day-num" align="center" style="background-color:#f0f0f0;border-radius:0 0 9px 9px;padding:4px 0 5px;font-size:20px;font-weight:900;color:#0f172a;line-height:1.15;">${dateUTC.getUTCDate()}</td></tr>
+</table>`;
 }
 
 function dayRow(kind, day, isLast, content, { cls = "", valign = "top", style = "" } = {}) {
@@ -165,18 +162,21 @@ function dayRow(kind, day, isLast, content, { cls = "", valign = "top", style = 
 // La pastille suit l'heure, toujours courte : après le titre, elle passait à la
 // ligne sur téléphone.
 function programHtml(row, first) {
-    const kind = chipKind(row.status);
-    const c = CHIPS[kind];
+    // Annulé : barré et gris, la pastille rouge le dit en toutes lettres.
+    const off = chipKind(row.status) === "c";
+    const look = off
+        ? { cls: "t-muted", color: "#64748b", timeCls: "t-muted", timeColor: "#64748b", strike: "text-decoration:line-through;" }
+        : { cls: "t-head", color: "#0f172a", timeCls: "t-time", timeColor: "#475569", strike: "" };
     const tag = badge(row.status);
 
     // Plusieurs événements au même créneau : une puce chacun.
     const names = [row.title, ...(row.alsoTitles || [])];
-    const title = names.map((x, i) => `<div class="${c.titleCls}" style="font-size:16px;color:${c.title};font-weight:700;line-height:1.45;${i ? "padding-top:2px;" : ""}">${names.length > 1 ? "&bull;&nbsp;" : ""}${escapeHtml(x)}</div>`).join("");
+    const title = names.map((x, i) => `<div class="${look.cls}" style="font-size:16px;color:${look.color};font-weight:700;line-height:1.45;${look.strike}${i ? "padding-top:2px;" : ""}">${names.length > 1 ? "&bull;&nbsp;" : ""}${escapeHtml(x)}</div>`).join("");
     const times = row.times.length
         ? `<span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${timesHtml(row.times)}</span>`
         : "";
     const time = times || tag
-        ? `<div class="${c.timeCls}" style="font-size:15px;font-weight:700;color:${c.time};line-height:1.45;padding-top:2px;">${times}${times && tag ? "&nbsp; " : ""}${tag}</div>`
+        ? `<div class="${look.timeCls}" style="font-size:15px;font-weight:700;color:${look.timeColor};line-height:1.45;padding-top:2px;">${times}${times && tag ? "&nbsp; " : ""}${tag}</div>`
         : "";
     const noteText = row.noteIsProgram ? `${PROGRAM_LABEL}${row.program}` : row.note;
     const note = noteText
@@ -193,7 +193,7 @@ ${note}
 // Une boîte par jour, avec tous ses programmes à côté : mardi n'est plus écrit
 // deux fois. La boîte prend la couleur du changement de la journée ; s'il y en a
 // de deux sortes (Cina Domnului le matin, soir annulé), elle reste grise et les
-// titres portent chacun la leur.
+// pastilles portent chacune la leur.
 function calendarRow(day, isLast) {
     const kinds = [...new Set(day.rows.map((r) => chipKind(r.status)))].filter((k) => k !== "n");
     return dayRow(kinds.length === 1 ? kinds[0] : "n", day, isLast, day.rows.map((r, i) => programHtml(r, i === 0)).join("\n"));
@@ -396,9 +396,7 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 .no-detect,.no-detect a,.no-detect span{color:inherit !important;text-decoration:none !important;}
 .t-head .no-detect,.t-head a{color:inherit !important;text-decoration:none !important;}
 .t-accent,.t-accent .no-detect,.t-accent a,.t-accent a:link,.t-accent a:visited{color:#0f4c8a !important;text-decoration:none !important;}
-.t-added,.t-added .no-detect,.t-added a{color:#15803d !important;}
 .t-muted a,.t-muted a:link,.t-muted a:visited{color:#64748b !important;text-decoration:none !important;}
-.t-cancel,.t-cancel .no-detect,.t-cancel a,.t-cancel a:link,.t-cancel a:visited{color:#dc2626 !important;text-decoration:none !important;}
 @media only screen and (max-width:600px){
 .px{padding-left:16px !important;padding-right:16px !important;}
 .hdr-pad{padding:16px !important;}
@@ -414,25 +412,9 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 .t-body{color:#b6c2d4 !important;}
 .t-muted{color:#8a97a8 !important;}
 .t-accent,.t-accent .no-detect,.t-accent a,.t-accent a:link,.t-accent a:visited{color:#93c5fd !important;}
-.t-cancel,.t-cancel .no-detect,.t-cancel a,.t-cancel a:link,.t-cancel a:visited{color:#f87171 !important;}
 .rule{border-color:#4a4a4a !important;}
-.chip-n{background-color:#2a2a2a !important;border-color:#3e3e3e !important;color:#cbd5e1 !important;}
-.chip-n-lbl{color:#94a3b8 !important;}
-.chip-n-num{color:#f1f5f9 !important;}
-.chip-s{background-color:#2a2a2a !important;border:1px solid #4ade80 !important;color:#4ade80 !important;}
-.chip-s-lbl,.chip-s-num,.t-added,.t-added .no-detect,.t-added a{color:#4ade80 !important;}
-.chip-c{background-color:#2a2a2a !important;border:1px solid #f87171 !important;color:#f87171 !important;}
-.chip-c-lbl,.chip-c-num{color:#f87171 !important;}
-.chip-m{background-color:#2a2a2a !important;border:1px solid #fbbf24 !important;color:#fcd34d !important;}
-.chip-m-lbl,.chip-m-num{color:#fcd34d !important;}
-.t-moved{color:#fcd34d !important;}
+.day-num{background-color:#2a2a2a !important;color:#f1f5f9 !important;}
 .t-time,.t-time .no-detect{color:#cbd5e1 !important;}
-.badge-nou{background-color:#2a2a2a !important;border:1px solid #4ade80 !important;color:#4ade80 !important;}
-.badge-mut{background-color:#2a2a2a !important;border:1px solid #fbbf24 !important;color:#fcd34d !important;}
-.chip-e{background-color:#2a2a2a !important;border:1px solid #60a5fa !important;color:#93c5fd !important;}
-.chip-e-lbl,.chip-e-num,.t-event{color:#93c5fd !important;}
-.badge-ev{background-color:#2a2a2a !important;border:1px solid #60a5fa !important;color:#93c5fd !important;}
-.badge-an{background-color:#2a2a2a !important;border:1px solid #f87171 !important;color:#fca5a5 !important;}
 .box-msg{background-color:#0c2340 !important;border-color:#60a5fa !important;}
 .btn-line{color:#93c5fd !important;border-color:#60a5fa !important;}
 .box-foot{background-color:#1f1f1f !important;}
@@ -443,22 +425,10 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 [data-ogsc] .logo-box,[data-ogsc] .logo-box td,[data-ogsc] .logo-img,[data-ogsb] .logo-box,[data-ogsb] .logo-box td,[data-ogsb] .logo-img{background-color:#ffffff !important;background:#ffffff !important;background-image:linear-gradient(#ffffff,#ffffff) !important;}
 [data-ogsc] .t-head,[data-ogsc] .t-head .no-detect,[data-ogsb] .t-head,[data-ogsb] .t-head .no-detect{color:#f1f5f9 !important;}
 [data-ogsc] .t-accent,[data-ogsc] .t-accent a,[data-ogsc] .t-accent .no-detect,[data-ogsb] .t-accent,[data-ogsb] .t-accent a,[data-ogsb] .t-accent .no-detect{color:#93c5fd !important;}
-[data-ogsc] .t-cancel,[data-ogsc] .t-cancel a,[data-ogsc] .t-cancel .no-detect,[data-ogsb] .t-cancel,[data-ogsb] .t-cancel a,[data-ogsb] .t-cancel .no-detect{color:#f87171 !important;}
 [data-ogsc] .rule,[data-ogsb] .rule{border-color:#4a4a4a !important;}
-[data-ogsc] .chip-n,[data-ogsb] .chip-n{background-color:#2a2a2a !important;border-color:#3e3e3e !important;color:#cbd5e1 !important;}
-[data-ogsc] .chip-n-lbl,[data-ogsb] .chip-n-lbl{color:#94a3b8 !important;}
-[data-ogsc] .chip-n-num,[data-ogsb] .chip-n-num{color:#f1f5f9 !important;}
-[data-ogsc] .chip-s,[data-ogsb] .chip-s{background-color:#2a2a2a !important;border:1px solid #4ade80 !important;color:#4ade80 !important;}
-[data-ogsc] .t-added,[data-ogsc] .t-added a,[data-ogsc] .t-added .no-detect,[data-ogsb] .t-added,[data-ogsb] .t-added a,[data-ogsb] .t-added .no-detect,[data-ogsc] .chip-s-lbl,[data-ogsc] .chip-s-num,[data-ogsb] .chip-s-lbl,[data-ogsb] .chip-s-num{color:#4ade80 !important;}
-[data-ogsc] .chip-m,[data-ogsb] .chip-m{background-color:#2a2a2a !important;border:1px solid #fbbf24 !important;color:#fcd34d !important;}
-[data-ogsc] .chip-m-lbl,[data-ogsc] .chip-m-num,[data-ogsc] .t-moved,[data-ogsb] .chip-m-lbl,[data-ogsb] .chip-m-num,[data-ogsb] .t-moved{color:#fcd34d !important;}
+[data-ogsc] .tone,[data-ogsb] .tone{color:#ffffff !important;}
+[data-ogsc] .day-num,[data-ogsb] .day-num{background-color:#2a2a2a !important;color:#f1f5f9 !important;}
 [data-ogsc] .t-time,[data-ogsb] .t-time{color:#cbd5e1 !important;}
-[data-ogsc] .badge-nou,[data-ogsb] .badge-nou{background-color:#2a2a2a !important;border:1px solid #4ade80 !important;color:#4ade80 !important;}
-[data-ogsc] .badge-mut,[data-ogsb] .badge-mut{background-color:#2a2a2a !important;border:1px solid #fbbf24 !important;color:#fcd34d !important;}
-[data-ogsc] .chip-e,[data-ogsb] .chip-e,[data-ogsc] .badge-ev,[data-ogsb] .badge-ev{background-color:#2a2a2a !important;border:1px solid #60a5fa !important;color:#93c5fd !important;}
-[data-ogsc] .chip-e-lbl,[data-ogsc] .chip-e-num,[data-ogsc] .t-event,[data-ogsb] .chip-e-lbl,[data-ogsb] .chip-e-num,[data-ogsb] .t-event{color:#93c5fd !important;}
-[data-ogsc] .chip-c,[data-ogsb] .chip-c,[data-ogsc] .badge-an,[data-ogsb] .badge-an{background-color:#2a2a2a !important;border:1px solid #f87171 !important;color:#f87171 !important;}
-[data-ogsc] .chip-c-lbl,[data-ogsc] .chip-c-num,[data-ogsb] .chip-c-lbl,[data-ogsb] .chip-c-num{color:#f87171 !important;}
 [data-ogsc] .t-body,[data-ogsb] .t-body{color:#b6c2d4 !important;}
 [data-ogsc] .t-muted,[data-ogsb] .t-muted{color:#8a97a8 !important;}
 [data-ogsc] .btn-line,[data-ogsb] .btn-line{color:#93c5fd !important;border-color:#60a5fa !important;}
