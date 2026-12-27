@@ -619,8 +619,7 @@ ${verseBox}
 <tr>
 <td class="px" style="padding:20px 32px 0;font-family:Arial,Helvetica,sans-serif;">
 <div class="rule" style="border-top:1px solid ${RULE};padding-top:18px;">
-<div class="t-accent" style="font-size:11px;font-weight:900;color:${BLUE};letter-spacing:1.5px;text-transform:uppercase;">Calendar</div>
-<h2 class="h2 t-head" style="margin:0;font-size:21px;font-weight:900;color:#111111;padding-top:5px;line-height:1.3;">Programul Săptămânii</h2>
+<h2 class="h2 t-head" style="margin:0;font-size:21px;font-weight:900;color:#111111;line-height:1.3;">Programul Săptămânii</h2>
 </div>
 </td>
 </tr>
