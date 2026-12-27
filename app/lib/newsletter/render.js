@@ -118,7 +118,7 @@ const BADGES = {
 // Boîtes teintées en clair (choix du 27 déc 2026) : sur le gris uni, les couleurs
 // paraissaient sales. Teintes peu saturées, car Gmail en sombre les fonce.
 const KINDS = {
-    n: { text: "#0f172a", border: "#d5dce5", bg: "#f1f4f8", darkText: "#f1f5f9", darkBorder: "#3e3e3e" }, // programme habituel
+    n: { text: "#111111", border: "#d5dce5", bg: "#f1f4f8", darkText: "#ffffff", darkBorder: "#3e3e3e" }, // programme habituel
     s: { text: "#15803d", border: "#a3d3b4", bg: "#e9f4ed", darkText: "#7fcf9c", darkBorder: "#47795a" }, // vert : programme ajouté
     e: { text: "#1d5fae", border: "#a6c4e6", bg: "#e9f0f8", darkText: "#93c5fd", darkBorder: "#48698f" }, // bleu : événement, invité, annonce
     m: { text: "#b45309", border: "#e8c48f", bg: "#faf1e3", darkText: "#e5bd6a", darkBorder: "#85703f" }, // jaune : déplacé ou modifié
@@ -154,11 +154,10 @@ function badge(status) {
 // 11px : en 8px il était trop petit ; 70px laisse tenir DUMINICĂ.
 function dayChip(kind, dayName, dateUTC) {
     const c = KINDS[kind];
-    const normal = kind === "n";
     // Le mois un peu plus petit que le jour, sans zéro : « 28/12 », « 1/1 ». La même
     // taille pour les deux a été essayée et écartée (27 déc 2026).
     return `<div class="box-${kind}" style="width:68px;background-color:${c.bg};border:1px solid ${c.border};border-radius:8px;padding:7px 0 6px;text-align:center;">
-<div class="${normal ? "t-muted" : `k-${kind}`}" style="font-size:11px;font-weight:700;color:${normal ? "#64748b" : c.text};line-height:1.2;white-space:nowrap;">${escapeHtml(dayName.toUpperCase())}</div>
+<div class="k-${kind}" style="font-size:11px;font-weight:700;color:${c.text};line-height:1.2;white-space:nowrap;">${escapeHtml(dayName.toUpperCase())}</div>
 <div class="k-${kind}" style="font-size:21px;font-weight:700;color:${c.text};line-height:1.2;padding-top:1px;white-space:nowrap;"><span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${dateUTC.getUTCDate()}<span style="font-size:15px;font-weight:400;color:inherit !important;"><span style="padding:0 1px 0 2px;color:inherit !important;">/</span>${dateUTC.getUTCMonth() + 1}</span></span></div>
 </div>`;
 }
@@ -190,11 +189,11 @@ function calendarRow(day, row, isLast) {
         ? `<span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${timesHtml(row.times)}</span>`
         : "";
     const time = times || tag
-        ? `<div class="${kind === "n" ? "t-time" : `k-${kind}`}" style="font-size:15px;color:${kind === "n" ? "#475569" : c.text};line-height:1.45;padding-top:3px;">${times}${times && tag ? "&nbsp; " : ""}${tag}</div>`
+        ? `<div class="${kind === "n" ? "t-time" : `k-${kind}`}" style="font-size:15px;color:${kind === "n" ? "#333333" : c.text};line-height:1.45;padding-top:3px;">${times}${times && tag ? "&nbsp; " : ""}${tag}</div>`
         : "";
     const noteText = row.noteIsProgram ? `${PROGRAM_LABEL}${row.program}` : row.note;
     const note = noteText
-        ? `<div class="t-muted" style="font-size:13px;color:#64748b;padding-top:3px;line-height:1.45;">${escapeHtml(noteText)}</div>`
+        ? `<div class="t-muted" style="font-size:13px;color:#555555;padding-top:3px;line-height:1.45;">${escapeHtml(noteText)}</div>`
         : "";
 
     return dayRow(kind, day, isLast, `
@@ -207,7 +206,7 @@ ${note}
 // Un jour sans aucun créneau (pause d'été qui n'est pas affichée, par exemple)
 // reste dans le calendrier : « tous les jours sont gardés ».
 function emptyDayRow(day, isLast) {
-    return dayRow("n", day, isLast, "Niciun program", { cls: "t-muted", valign: "middle", style: "font-size:14px;color:#64748b;" });
+    return dayRow("n", day, isLast, "Niciun program", { cls: "t-muted", valign: "middle", style: "font-size:14px;color:#555555;" });
 }
 
 function calendarHtml(days) {
@@ -284,7 +283,7 @@ function programNote(programs = []) {
         usual.length ? `${PROGRAM_LABEL}${joinPrograms(usual)}` : "",
         programs.includes(SPECIAL_PROGRAM) ? SPECIAL_PROGRAM : "",
     ].filter(Boolean).join(", ");
-    return text ? `<div class="t-muted" style="font-weight:400;color:#64748b;line-height:1.45;padding-bottom:6px;">${escapeHtml(text)}</div>` : "";
+    return text ? `<div class="t-muted" style="font-weight:400;color:#555555;line-height:1.45;padding-bottom:6px;">${escapeHtml(text)}</div>` : "";
 }
 
 function occurrenceLine(o) {
@@ -316,7 +315,7 @@ function chronological(groups, headline) {
 
 function bodyParagraphs(list, firstPadTop = 0) {
     return list.map((p, i) =>
-        `<div class="t-body" style="font-size:16px;line-height:1.65;color:#475569;${i || firstPadTop ? `padding-top:${i ? 12 : firstPadTop}px;` : ""}">${p}</div>`
+        `<div class="t-body" style="font-size:16px;line-height:1.65;color:#333333;${i || firstPadTop ? `padding-top:${i ? 12 : firstPadTop}px;` : ""}">${p}</div>`
     ).join("\n");
 }
 
@@ -341,8 +340,8 @@ function eventHtml(week, group, first, light) {
 <td class="px" style="padding:20px 32px 0;font-family:Arial,Helvetica,sans-serif;">
 <div class="rule" style="border-top:1px solid ${RULE};padding-top:18px;">
 ${label}
-<h2 class="h2 t-head" style="margin:0;font-size:21px;font-weight:900;color:#0f172a;line-height:1.3;">${escapeHtml(group.title)}</h2>
-<div class="t-body" style="font-size:14px;font-weight:800;color:#475569;padding-top:6px;line-height:1.6;">${occurrencesHtml(group)}</div>
+<h2 class="h2 t-head" style="margin:0;font-size:21px;font-weight:900;color:#111111;line-height:1.3;">${escapeHtml(group.title)}</h2>
+<div class="t-body" style="font-size:14px;font-weight:800;color:#333333;padding-top:6px;line-height:1.6;">${occurrencesHtml(group)}</div>
 ${img}
 ${text.length ? `<div style="padding-top:10px;">${bodyParagraphs(text)}</div>` : ""}
 ${calendarLink(week, group)}
@@ -404,13 +403,17 @@ export function pickHeadline(week, headlineKey) {
     return groups.find((g) => g.key === headlineKey) || groups.find((g) => g.image) || groups[0] || null;
 }
 
+// En sombre, tout texte neutre est blanc, sans gris ni bleu (choix du 27 déc 2026) ;
+// seules restent les couleurs qui disent un changement (KINDS). En clair, noirs et
+// gris neutres : Gmail en sombre les inverse lui-même, et les gris bleutés y
+// donnaient un blanc bleuté.
 const CSS = `
 :root{color-scheme:light dark;supported-color-schemes:light dark;}
 a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detectors],.x-apple-data-detectors,.x-apple-data-detectors *,span.MsoHyperlink,span.MsoHyperlinkFollowed{color:inherit !important;text-decoration:none !important;font-size:inherit !important;font-family:inherit !important;font-weight:inherit !important;line-height:inherit !important;}
 .no-detect,.no-detect a,.no-detect span{color:inherit !important;text-decoration:none !important;}
 .t-head .no-detect,.t-head a{color:inherit !important;text-decoration:none !important;}
 .t-accent,.t-accent .no-detect,.t-accent a,.t-accent a:link,.t-accent a:visited{color:#0f4c8a !important;text-decoration:none !important;}
-.t-muted a,.t-muted a:link,.t-muted a:visited{color:#64748b !important;text-decoration:none !important;}
+.t-muted a,.t-muted a:link,.t-muted a:visited{color:#555555 !important;text-decoration:none !important;}
 @media only screen and (max-width:600px){
 .px{padding-left:16px !important;padding-right:16px !important;}
 .hdr-pad{padding:16px !important;}
@@ -422,29 +425,30 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 @media (prefers-color-scheme: dark){
 .bg-page,.bg-card,.bg-header{background-color:#141414 !important;}
 .bg-banner{background-color:#0f4c8a !important;}
-.t-head,.t-head .no-detect,.t-head a{color:#f1f5f9 !important;}
-.t-body{color:#b6c2d4 !important;}
-.t-muted{color:#8a97a8 !important;}
-.t-accent,.t-accent .no-detect,.t-accent a,.t-accent a:link,.t-accent a:visited{color:#93c5fd !important;}
+.t-head,.t-head .no-detect,.t-head a{color:#ffffff !important;}
+.t-body{color:#ffffff !important;}
+.t-muted{color:#ffffff !important;}
+.t-accent,.t-accent .no-detect,.t-accent a,.t-accent a:link,.t-accent a:visited{color:#ffffff !important;}
 .rule{border-color:#4a4a4a !important;}
 ${calendarDarkCss([""])}
-.t-time,.t-time .no-detect{color:#cbd5e1 !important;}
+.t-time,.t-time .no-detect{color:#ffffff !important;}
 .box-msg{background-color:#0c2340 !important;border-color:#60a5fa !important;}
-.btn-line{color:#93c5fd !important;border-color:#60a5fa !important;}
+.btn-line{color:#ffffff !important;border-color:#60a5fa !important;}
 .box-foot{background-color:#1f1f1f !important;}
+.box-verse div{color:#ffffff !important;}
 .cta{background-color:#93c5fd !important;color:#082f49 !important;}
 .img-round{border:1px solid #2e2e2e !important;}
 .logo-box,.logo-box td,.logo-img,.logo-bg{background-color:#ffffff !important;background:#ffffff !important;background-image:linear-gradient(#ffffff,#ffffff) !important;}
 }
 [data-ogsc] .logo-box,[data-ogsc] .logo-box td,[data-ogsc] .logo-img,[data-ogsb] .logo-box,[data-ogsb] .logo-box td,[data-ogsb] .logo-img{background-color:#ffffff !important;background:#ffffff !important;background-image:linear-gradient(#ffffff,#ffffff) !important;}
-[data-ogsc] .t-head,[data-ogsc] .t-head .no-detect,[data-ogsb] .t-head,[data-ogsb] .t-head .no-detect{color:#f1f5f9 !important;}
-[data-ogsc] .t-accent,[data-ogsc] .t-accent a,[data-ogsc] .t-accent .no-detect,[data-ogsb] .t-accent,[data-ogsb] .t-accent a,[data-ogsb] .t-accent .no-detect{color:#93c5fd !important;}
+[data-ogsc] .t-head,[data-ogsc] .t-head .no-detect,[data-ogsb] .t-head,[data-ogsb] .t-head .no-detect{color:#ffffff !important;}
+[data-ogsc] .t-accent,[data-ogsc] .t-accent a,[data-ogsc] .t-accent .no-detect,[data-ogsb] .t-accent,[data-ogsb] .t-accent a,[data-ogsb] .t-accent .no-detect{color:#ffffff !important;}
 [data-ogsc] .rule,[data-ogsb] .rule{border-color:#4a4a4a !important;}
 ${calendarDarkCss(["[data-ogsc] ", "[data-ogsb] "])}
-[data-ogsc] .t-time,[data-ogsb] .t-time{color:#cbd5e1 !important;}
-[data-ogsc] .t-body,[data-ogsb] .t-body{color:#b6c2d4 !important;}
-[data-ogsc] .t-muted,[data-ogsb] .t-muted{color:#8a97a8 !important;}
-[data-ogsc] .btn-line,[data-ogsb] .btn-line{color:#93c5fd !important;border-color:#60a5fa !important;}
+[data-ogsc] .t-time,[data-ogsb] .t-time{color:#ffffff !important;}
+[data-ogsc] .t-body,[data-ogsb] .t-body{color:#ffffff !important;}
+[data-ogsc] .t-muted,[data-ogsb] .t-muted{color:#ffffff !important;}
+[data-ogsc] .btn-line,[data-ogsb] .btn-line{color:#ffffff !important;border-color:#60a5fa !important;}
 [data-ogsb] .box-foot{background-color:#1f1f1f !important;}
 [data-ogsc] .box-msg,[data-ogsb] .box-msg{background-color:#0c2340 !important;border-color:#60a5fa !important;}
 `;
@@ -517,14 +521,14 @@ export function renderNewsletter(week, options = {}) {
         const headDate = ev.occurrences.length === 1
             ? `<div class="t-accent" style="font-size:15px;font-weight:800;color:${BLUE};line-height:1.5;padding-bottom:12px;">${occurrenceLine(ev.occurrences[0])}</div>`
             : ev.place
-                ? `<div class="t-muted" style="font-size:13px;font-weight:700;color:#64748b;padding-bottom:12px;">${escapeHtml(ev.place)}</div>`
+                ? `<div class="t-muted" style="font-size:13px;font-weight:700;color:#555555;padding-bottom:12px;">${escapeHtml(ev.place)}</div>`
                 : `<div style="height:10px;line-height:10px;font-size:0;">&nbsp;</div>`;
         const desc = paragraphs(stripGreeting(ev.description));
         const eventText = desc.length ? desc : [escapeHtml("Vă așteptăm cu drag să fim împreună în Casa Domnului!")];
         headHtml = `
-<h1 class="h1 t-head" style="margin:0;font-size:24px;font-weight:900;color:#0f172a;line-height:1.25;padding-bottom:6px;">${escapeHtml(ev.title)}</h1>
+<h1 class="h1 t-head" style="margin:0;font-size:24px;font-weight:900;color:#111111;line-height:1.25;padding-bottom:6px;">${escapeHtml(ev.title)}</h1>
 ${headDate}
-<div class="t-head" style="font-size:16px;font-weight:800;color:#0f172a;line-height:1.4;padding-bottom:10px;">${escapeHtml(GREETING)}</div>
+<div class="t-head" style="font-size:16px;font-weight:800;color:#111111;line-height:1.4;padding-bottom:10px;">${escapeHtml(GREETING)}</div>
 ${bodyParagraphs(eventText)}
 ${week.summer ? `<div style="padding-top:12px;">${bodyParagraphs([escapeHtml("Suntem în programul de vară: ne întâlnim la seara de rugăciune de vineri și la serviciile divine de duminică. Celelalte programe din timpul săptămânii sunt anulate.")])}</div>` : ""}
 ${calendarLink(week, ev)}
@@ -539,7 +543,7 @@ ${messageBox}`;
             introText.push(escapeHtml("Suntem în programul de vară: ne întâlnim la seara de rugăciune de vineri și la serviciile divine de duminică. Celelalte programe din timpul săptămânii sunt anulate."));
         }
         headHtml = `
-<h1 class="h2 t-head" style="margin:0;font-size:21px;font-weight:900;color:#0f172a;line-height:1.35;padding-bottom:10px;">${escapeHtml(GREETING)}</h1>
+<h1 class="h2 t-head" style="margin:0;font-size:21px;font-weight:900;color:#111111;line-height:1.35;padding-bottom:10px;">${escapeHtml(GREETING)}</h1>
 ${bodyParagraphs(introText)}
 ${events.length >= 2 ? `<div style="padding-top:14px;">${siteButton(true)}</div>` : ""}
 ${messageBox}`;
@@ -584,8 +588,8 @@ ${messageBox}`;
 </a>
 </td>
 <td style="padding-left:12px;font-family:Arial,Helvetica,sans-serif;">
-<div class="t-head" style="color:#0f172a;font-size:16px;font-weight:800;line-height:1.25;">Bethel Dworp</div>
-<div class="t-muted" style="color:#64748b;font-size:12px;line-height:1.25;padding-top:3px;">Programul Săptămânii</div>
+<div class="t-head" style="color:#111111;font-size:16px;font-weight:800;line-height:1.25;">Bethel Dworp</div>
+<div class="t-muted" style="color:#555555;font-size:12px;line-height:1.25;padding-top:3px;">Programul Săptămânii</div>
 <div style="line-height:1.25;padding-top:3px;"><a class="t-accent" href="${SITE}/" style="color:${BLUE};font-size:12px;font-weight:800;text-decoration:none;font-family:Arial,Helvetica,sans-serif;white-space:nowrap;">www.betheldworp.be</a></div>
 </td>
 </tr>
@@ -616,7 +620,7 @@ ${verseBox}
 <td class="px" style="padding:20px 32px 0;font-family:Arial,Helvetica,sans-serif;">
 <div class="rule" style="border-top:1px solid ${RULE};padding-top:18px;">
 <div class="t-accent" style="font-size:11px;font-weight:900;color:${BLUE};letter-spacing:1.5px;text-transform:uppercase;">Calendar</div>
-<h2 class="h2 t-head" style="margin:0;font-size:21px;font-weight:900;color:#0f172a;padding-top:5px;line-height:1.3;">Programul Săptămânii</h2>
+<h2 class="h2 t-head" style="margin:0;font-size:21px;font-weight:900;color:#111111;padding-top:5px;line-height:1.3;">Programul Săptămânii</h2>
 </div>
 </td>
 </tr>
@@ -639,8 +643,8 @@ ${siteButton(events.length > 0)}
 <!-- 8. SALUT FINAL -->
 <tr>
 <td class="px" style="padding:22px 32px 18px;font-family:Arial,Helvetica,sans-serif;">
-<div class="rule t-body" style="border-top:1px solid ${RULE};padding-top:18px;font-size:16px;line-height:1.65;color:#475569;">Vă dorim o săptămână binecuvântată și vă așteptăm cu drag la toate programele bisericii!</div>
-<div class="t-head" style="font-size:15px;font-weight:900;color:#0f172a;padding-top:14px;">Echipa Bethel Dworp</div>
+<div class="rule t-body" style="border-top:1px solid ${RULE};padding-top:18px;font-size:16px;line-height:1.65;color:#333333;">Vă dorim o săptămână binecuvântată și vă așteptăm cu drag la toate programele bisericii!</div>
+<div class="t-head" style="font-size:15px;font-weight:900;color:#111111;padding-top:14px;">Echipa Bethel Dworp</div>
 </td>
 </tr>
 </table>
@@ -649,17 +653,17 @@ ${siteButton(events.length > 0)}
 <table role="presentation" class="bg-card" width="640" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:640px;background-color:#ffffff;">
 <tr>
 <td class="box-foot px" style="background-color:#f1f5f9;padding:22px 24px 20px;font-family:Arial,Helvetica,sans-serif;text-align:center;">
-<div class="t-head" style="font-size:15px;font-weight:900;color:#0f172a;">Biserica Penticostală Bethel Dworp</div>
-<div class="t-body" style="font-size:14px;color:#475569;line-height:1.6;padding-top:4px;"><span class="no-detect">Alsembergsesteenweg 572B, 1653 Beersel</span></div>
+<div class="t-head" style="font-size:15px;font-weight:900;color:#111111;">Biserica Penticostală Bethel Dworp</div>
+<div class="t-body" style="font-size:14px;color:#333333;line-height:1.6;padding-top:4px;"><span class="no-detect">Alsembergsesteenweg 572B, 1653 Beersel</span></div>
 <div style="font-size:14px;line-height:1.6;padding:8px 0 14px;">
 <a class="t-accent" href="${escapeHtml(MAPS)}" style="display:inline-block;padding:8px 10px;color:${BLUE};text-decoration:underline;font-weight:800;">Cum ajungeți</a>
 <a class="t-accent" href="${YOUTUBE}" style="display:inline-block;padding:8px 10px;color:${BLUE};text-decoration:underline;font-weight:800;">YouTube</a>
 <a class="t-accent" href="${SITE}/" style="display:inline-block;padding:8px 10px;color:${BLUE};text-decoration:underline;font-weight:800;">Site</a>
 </div>
-<div class="t-muted" style="font-size:13px;color:#64748b;line-height:1.6;padding-bottom:8px;">Aveți o întrebare? Răspundeți direct la acest e-mail.</div>
-<div class="t-muted" style="font-size:13px;color:#64748b;line-height:1.7;">Primiți acest email deoarece faceți parte din Newsletter-ul Bisericii Bethel Dworp.</div>
-<div style="padding-top:8px;"><a class="t-muted" href="{{ unsubscribe }}" style="display:inline-block;padding:10px 16px;font-size:13px;color:#64748b;text-decoration:underline;font-family:Arial,Helvetica,sans-serif;">Dezabonare</a></div>
-<div class="t-muted" style="font-size:12px;color:#64748b;padding-top:8px;">© ${week.year} Bethel Dworp</div>
+<div class="t-muted" style="font-size:13px;color:#555555;line-height:1.6;padding-bottom:8px;">Aveți o întrebare? Răspundeți direct la acest e-mail.</div>
+<div class="t-muted" style="font-size:13px;color:#555555;line-height:1.7;">Primiți acest email deoarece faceți parte din Newsletter-ul Bisericii Bethel Dworp.</div>
+<div style="padding-top:8px;"><a class="t-muted" href="{{ unsubscribe }}" style="display:inline-block;padding:10px 16px;font-size:13px;color:#555555;text-decoration:underline;font-family:Arial,Helvetica,sans-serif;">Dezabonare</a></div>
+<div class="t-muted" style="font-size:12px;color:#555555;padding-top:8px;">© ${week.year} Bethel Dworp</div>
 </td>
 </tr>
 </table>
