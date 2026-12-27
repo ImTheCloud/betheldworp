@@ -142,10 +142,11 @@ function chipKind(status) {
 
 // Une feuille de calendrier : le jour sur un bandeau de couleur, la date dessous.
 // Toujours la même taille, avec ou sans note (choix du 23 nov 2026).
+// Jour en 13px, lisible sur téléphone ; 78px laisse tenir DUMINICĂ (27 déc 2026).
 function dayChip(kind, dayName, dateUTC) {
-    return `<table role="presentation" width="58" cellpadding="0" cellspacing="0" style="border-collapse:separate;width:58px;">
-<tr><td class="tone" align="center" style="background-color:${TONES[kind]};border-radius:9px 9px 0 0;padding:5px 0 4px;font-size:9px;font-weight:900;color:#ffffff;letter-spacing:0.2px;line-height:1.1;white-space:nowrap;text-transform:uppercase;">${escapeHtml(dayName.toUpperCase())}</td></tr>
-<tr><td class="day-num" align="center" style="background-color:#f0f0f0;border-radius:0 0 9px 9px;padding:4px 0 5px;font-size:20px;font-weight:900;color:#0f172a;line-height:1.15;">${dateUTC.getUTCDate()}</td></tr>
+    return `<table role="presentation" width="78" cellpadding="0" cellspacing="0" style="border-collapse:separate;width:78px;">
+<tr><td class="tone" align="center" style="background-color:${TONES[kind]};border-radius:9px 9px 0 0;padding:6px 0 5px;font-size:13px;font-weight:900;color:#ffffff;letter-spacing:0.2px;line-height:1.1;white-space:nowrap;text-transform:uppercase;">${escapeHtml(dayName.toUpperCase())}</td></tr>
+<tr><td class="day-num" align="center" style="background-color:#f0f0f0;border-radius:0 0 9px 9px;padding:5px 0 6px;font-size:24px;font-weight:900;color:#0f172a;line-height:1.15;">${dateUTC.getUTCDate()}</td></tr>
 </table>`;
 }
 
@@ -153,7 +154,7 @@ function dayRow(kind, day, isLast, content, { cls = "", valign = "top", style = 
     const border = isLast ? "" : `border-bottom:1px solid ${RULE};`;
     const pad = isLast ? "14px 0 2px" : "14px 0";
     return `<tr>
-<td class="rule" width="62" valign="top" style="padding:${pad};${border}">${dayChip(kind, day.name, day.date)}</td>
+<td class="rule" width="78" valign="top" style="padding:${pad};${border}">${dayChip(kind, day.name, day.date)}</td>
 <td class="rule${cls ? ` ${cls}` : ""}" valign="${valign}" style="padding:${isLast ? "14px 0 2px 12px" : "14px 0 14px 12px"};${border}${style}">${content}</td>
 </tr>`;
 }
