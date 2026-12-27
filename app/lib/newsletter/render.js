@@ -155,10 +155,11 @@ function badge(status) {
 function dayChip(kind, dayName, dateUTC) {
     const c = KINDS[kind];
     const normal = kind === "n";
-    // Jour et mois à la même taille, sans zéro : « 28/12 », « 1/1 » (27 déc 2026).
+    // Le mois un peu plus petit que le jour, sans zéro : « 28/12 », « 1/1 ». La même
+    // taille pour les deux a été essayée et écartée (27 déc 2026).
     return `<div class="box-${kind}" style="width:68px;background-color:${c.bg};border:1px solid ${c.border};border-radius:8px;padding:7px 0 6px;text-align:center;">
 <div class="${normal ? "t-muted" : `k-${kind}`}" style="font-size:11px;font-weight:700;color:${normal ? "#64748b" : c.text};line-height:1.2;white-space:nowrap;">${escapeHtml(dayName.toUpperCase())}</div>
-<div class="k-${kind}" style="font-size:21px;font-weight:700;color:${c.text};line-height:1.2;padding-top:1px;white-space:nowrap;"><span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${dateUTC.getUTCDate()}/${dateUTC.getUTCMonth() + 1}</span></div>
+<div class="k-${kind}" style="font-size:21px;font-weight:700;color:${c.text};line-height:1.2;padding-top:1px;white-space:nowrap;"><span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${dateUTC.getUTCDate()}<span style="font-size:15px;font-weight:400;color:inherit !important;"><span style="padding:0 1px 0 2px;color:inherit !important;">/</span>${dateUTC.getUTCMonth() + 1}</span></span></div>
 </div>`;
 }
 
