@@ -48,7 +48,7 @@ function timesHtml(labels) {
 export const GREETING = "Pacea Domnului, dragi frați și surori,";
 
 const INTRO = "Mai jos găsiți programul bisericii pentru săptămâna care urmează, cu toate zilele și orele de întâlnire. Să rămânem aproape de Domnul și unii de alții în rugăciune, părtășie și închinare.";
-const INTRO_DETAILS = "Detaliile despre evenimente le găsiți mai jos în acest e-mail, după calendar.";
+const INTRO_DETAILS = "Detaliile despre evenimente le găsiți mai jos în acest e-mail, după program.";
 const INTRO_END = "Vă așteptăm cu drag să fim împreună în Casa Domnului!";
 
 // Une adresse web écrite dans un texte devient un lien ; la ponctuation qui la
@@ -91,47 +91,46 @@ function stripGreeting(text) {
     return String(text || "").replace(/^\s*pacea domnului[^\n]*\n/i, "");
 }
 
-// ── Calendrier ──
-// Le calendrier d'origine, affiné (27 déc 2026) : une boîte par programme, le
-// contour, le titre et l'heure à la couleur du changement. Les feuilles de
-// calendrier à bandeau plein et l'agenda sans boîte ont été essayés et écartés.
+// ── Programme de la semaine ──
+// Un cadre par jour (maquette 1, choisie le 27 déc 2026) : le jour sur un bandeau
+// gris clair, ses programmes dessous. La boîte par programme, les bandeaux de
+// couleur pleine et l'agenda sans cadre ont été essayés avant.
 //
-// Pastilles après l'heure, mêmes mots que sur le site :
-//   ANULAT           annulé
-//   MUTAT            remplace l'activité habituelle à la même heure, venu d'un autre jour
-//   MODIFICAT        titre ou heure changés sur place
-//   PROGRAM SPECIAL  programme en plus du programme habituel (« Adăugat » seul
+// Mot après l'heure, les mêmes que sur le site :
+//   Anulat           annulé
+//   Mutat            remplace l'activité habituelle à la même heure, venu d'un autre jour
+//   Modificat        titre ou heure changés sur place
+//   Program special  programme en plus du programme habituel (« Adăugat » seul
 //                    ne disait pas ce qui était ajouté, choix du 22 nov 2026)
-//   ANUNȚ            événement, invité ou annonce (ex. la chorale partie à Graz)
-const BADGES = {
-    moved: "MUTAT",
-    changed: "MODIFICAT",
-    extra: "PROGRAM SPECIAL",
-    event: "ANUNȚ",
-    cancelled: "ANULAT",
-    movedFrom: "ANULAT",
+//   Anunț            événement, invité ou annonce (ex. la chorale partie à Graz)
+const STATUS_WORDS = {
+    moved: "Mutat",
+    changed: "Modificat",
+    extra: "Program special",
+    event: "Anunț",
+    cancelled: "Anulat",
+    movedFrom: "Anulat",
 };
 
 // Couleurs par nature de changement, en clair puis en mode sombre. Les textes
 // clairs sont assez foncés pour que Gmail, qui inverse lui-même les couleurs sans
 // lire nos règles, les éclaircisse : l'ancien rouge y restait presque illisible.
-// Boîtes teintées en clair (choix du 27 déc 2026) : sur le gris uni, les couleurs
-// paraissaient sales. Teintes peu saturées, car Gmail en sombre les fonce.
 const KINDS = {
-    n: { text: "#111111", border: "#d5dce5", bg: "#f1f4f8", darkText: "#ffffff", darkBorder: "#3e3e3e" }, // programme habituel
-    s: { text: "#15803d", border: "#a3d3b4", bg: "#e9f4ed", darkText: "#7fcf9c", darkBorder: "#47795a" }, // vert : programme ajouté
-    e: { text: "#1d5fae", border: "#a6c4e6", bg: "#e9f0f8", darkText: "#93c5fd", darkBorder: "#48698f" }, // bleu : événement, invité, annonce
-    m: { text: "#b45309", border: "#e8c48f", bg: "#faf1e3", darkText: "#e5bd6a", darkBorder: "#85703f" }, // jaune : déplacé ou modifié
-    c: { text: "#c62222", border: "#ecabab", bg: "#faebeb", darkText: "#f1908a", darkBorder: "#8f5450" }, // rouge : annulé (y compris le jour de départ d'un déplacement)
+    n: { text: "#111111", darkText: "#ffffff" }, // programme habituel
+    s: { text: "#15803d", darkText: "#7fcf9c" }, // vert : programme ajouté
+    e: { text: "#1d5fae", darkText: "#93c5fd" }, // bleu : événement, invité, annonce
+    m: { text: "#b45309", darkText: "#e5bd6a" }, // jaune : déplacé ou modifié
+    c: { text: "#c62222", darkText: "#f1908a" }, // rouge : annulé (y compris le jour de départ d'un déplacement)
 };
-const BOX_BG_DARK = "#232323";
 
 // Les mêmes règles sombres, pour les messageries à prefers-color-scheme et pour Outlook.
 const calendarDarkCss = (scope) => {
     const on = (cls) => scope.map((x) => `${x}${cls}`).join(",");
     return [
-        `${on(".line")}{background-color:#333333 !important;}`,
-        ...Object.entries(KINDS).map(([k, c]) => `${on(`.k-${k}`)}{color:${c.darkText} !important;}\n${on(`.box-${k}`)}{background-color:${BOX_BG_DARK} !important;border-color:${c.darkBorder} !important;}`),
+        `${on(".day-edge")}{background-color:#3a3a3a !important;}`,
+        `${on(".day-head")}{background-color:#262626 !important;}`,
+        `${on(".day-body")}{background-color:#141414 !important;}`,
+        ...Object.entries(KINDS).map(([k, c]) => `${on(`.k-${k}`)}{color:${c.darkText} !important;}`),
     ].join("\n");
 };
 
@@ -143,82 +142,56 @@ function chipKind(status) {
     return "s";
 }
 
-function badge(status) {
-    if (!BADGES[status]) return "";
-    const kind = chipKind(status);
-    const c = KINDS[kind];
-    return `<span class="box-${kind} k-${kind}" style="display:inline-block;padding:2px 7px;border-radius:5px;background-color:${c.bg};border:1px solid ${c.border};color:${c.text};font-size:10px;font-weight:700;letter-spacing:0.5px;line-height:1.4;vertical-align:1px;white-space:nowrap;">${BADGES[status]}</span>`;
-}
-
-// Toujours la même taille, avec ou sans note (choix du 23 nov 2026). Le jour en
-// 11px : en 8px il était trop petit ; 70px laisse tenir DUMINICĂ.
-function dayChip(kind, dayName, dateUTC) {
-    const c = KINDS[kind];
-    // Le mois un peu plus petit que le jour, sans zéro : « 28/12 », « 1/1 ». La même
-    // taille pour les deux a été essayée et écartée (27 déc 2026).
-    return `<div class="box-${kind}" style="width:68px;background-color:${c.bg};border:1px solid ${c.border};border-radius:8px;padding:7px 0 6px;text-align:center;">
-<div class="k-${kind}" style="font-size:11px;font-weight:700;color:${c.text};line-height:1.2;white-space:nowrap;">${escapeHtml(dayName.toUpperCase())}</div>
-<div class="k-${kind}" style="font-size:21px;font-weight:700;color:${c.text};line-height:1.2;padding-top:1px;white-space:nowrap;"><span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${dateUTC.getUTCDate()}<span style="font-size:15px;font-weight:400;color:inherit !important;"><span style="padding:0 1px 0 2px;color:inherit !important;">/</span>${dateUTC.getUTCMonth() + 1}</span></span></div>
-</div>`;
-}
-
-// Séparateur en couleur de fond : en bordure, Outlook sur iPhone l'affichait
-// presque blanc en mode sombre.
-const LINE = `<tr><td class="line" colspan="2" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#dcdfe4;">&nbsp;</td></tr>`;
-
-function dayRow(kind, day, isLast, content, { cls = "", valign = "top", style = "" } = {}) {
-    const pad = isLast ? "14px 0 2px" : "14px 0";
-    return `<tr>
-<td width="70" valign="top" style="padding:${pad};">${dayChip(kind, day.name, day.date)}</td>
-<td${cls ? ` class="${cls}"` : ""} valign="${valign}" style="padding:${pad};padding-left:14px;${style}">${content}</td>
-</tr>${isLast ? "" : `\n${LINE}`}`;
-}
-
-// Une ligne : le titre, puis l'heure et la pastille, puis la note.
-// La pastille suit l'heure, toujours courte : après le titre, elle passait à la
-// ligne sur téléphone.
-function calendarRow(day, row, isLast) {
+// Un programme : le titre, puis l'heure et le mot, puis la note.
+function programHtml(row, first) {
     const kind = chipKind(row.status);
-    const c = KINDS[kind];
-    const tag = badge(row.status);
+    const color = KINDS[kind].text;
 
-    // Plusieurs événements au même créneau : une puce chacun.
-    const names = [row.title, ...(row.alsoTitles || [])];
-    const title = names.map((x, i) => `<div class="k-${kind}" style="font-size:16px;color:${c.text};font-weight:700;line-height:1.4;${i ? "padding-top:2px;" : ""}">${names.length > 1 ? "&bull;&nbsp;" : ""}${escapeHtml(x)}</div>`).join("");
+    // Plusieurs événements au même créneau : une ligne chacun.
+    const title = [row.title, ...(row.alsoTitles || [])]
+        .map((x) => `<div class="k-${kind}" style="font-size:16px;color:${color};font-weight:700;line-height:1.4;">${escapeHtml(x)}</div>`)
+        .join("");
     const times = row.times.length
         ? `<span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${timesHtml(row.times)}</span>`
         : "";
-    const time = times || tag
-        ? `<div class="${kind === "n" ? "t-time" : `k-${kind}`}" style="font-size:15px;color:${kind === "n" ? "#333333" : c.text};line-height:1.45;padding-top:3px;">${times}${times && tag ? "&nbsp; " : ""}${tag}</div>`
+    const word = STATUS_WORDS[row.status]
+        ? `<span class="k-${kind}" style="font-weight:700;color:${color};white-space:nowrap;">${STATUS_WORDS[row.status]}</span>`
+        : "";
+    const time = times || word
+        ? `<div class="t-time" style="font-size:15px;color:#333333;line-height:1.45;padding-top:2px;">${times}${times && word ? "&nbsp;&nbsp; " : ""}${word}</div>`
         : "";
     const noteText = row.noteIsProgram ? `${PROGRAM_LABEL}${row.program}` : row.note;
     const note = noteText
-        ? `<div class="t-muted" style="font-size:13px;color:#555555;padding-top:3px;line-height:1.45;">${escapeHtml(noteText)}</div>`
+        ? `<div class="t-muted" style="font-size:13px;color:#555555;padding-top:2px;line-height:1.45;">${escapeHtml(noteText)}</div>`
         : "";
 
-    return dayRow(kind, day, isLast, `
-${title}
-${time}
-${note}
-`);
+    return `<div style="${first ? "" : "padding-top:14px;"}">${title}${time}${note}</div>`;
 }
 
+// Le contour est un fond de 1px autour du cadre, pas une bordure : en mode
+// sombre, Outlook sur iPhone affichait les bordures claires presque blanches.
 // Un jour sans aucun créneau (pause d'été qui n'est pas affichée, par exemple)
-// reste dans le calendrier : « tous les jours sont gardés ».
-function emptyDayRow(day, isLast) {
-    return dayRow("n", day, isLast, "Niciun program", { cls: "t-muted", valign: "middle", style: "font-size:14px;color:#555555;" });
+// reste là aussi : « tous les jours sont gardés ».
+function dayCard(day) {
+    const body = day.rows.length
+        ? day.rows.map((row, i) => programHtml(row, i === 0)).join("\n")
+        : `<div class="t-muted" style="font-size:15px;color:#555555;line-height:1.45;">Niciun program</div>`;
+    return `<tr><td style="padding:0 0 10px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;">
+<tr><td class="day-edge" style="background-color:#d9dfe7;border-radius:10px;padding:1px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;">
+<tr><td class="day-head t-time" style="background-color:#f1f4f8;border-radius:9px 9px 0 0;padding:9px 14px;font-size:15px;line-height:1.4;color:#333333;"><span class="no-detect" style="color:inherit !important;text-decoration:none !important;"><b class="t-head" style="font-weight:700;color:#111111;">${escapeHtml(day.name)}</b>, ${dayMonth(day.date)}</span></td></tr>
+<tr><td class="day-body" style="background-color:#ffffff;border-radius:0 0 9px 9px;padding:11px 14px 13px;">
+${body}
+</td></tr>
+</table>
+</td></tr>
+</table>
+</td></tr>`;
 }
 
 function calendarHtml(days) {
-    const all = [];
-    days.forEach((day) => {
-        if (!day.rows.length) all.push({ day, row: null });
-        day.rows.forEach((row) => all.push({ day, row }));
-    });
-    return all.map(({ day, row }, i) => {
-        const isLast = i === all.length - 1;
-        return row ? calendarRow(day, row, isLast) : emptyDayRow(day, isLast);
-    }).join("\n");
+    return days.map(dayCard).join("\n");
 }
 
 // Séparateur des sections : un gris moyen. Le gris très clair d'avant, inversé par
@@ -624,7 +597,7 @@ ${verseBox}
 </td>
 </tr>
 <tr>
-<td class="px" style="padding:4px 32px 0;font-family:Arial,Helvetica,sans-serif;">
+<td class="px" style="padding:12px 32px 0;font-family:Arial,Helvetica,sans-serif;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
 ${calendarHtml(week.days)}
 </table>
