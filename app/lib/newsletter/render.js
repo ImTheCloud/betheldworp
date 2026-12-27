@@ -91,14 +91,18 @@ function stripGreeting(text) {
     return String(text || "").replace(/^\s*pacea domnului[^\n]*\n/i, "");
 }
 
-// ── Pastilles (après l'heure), mêmes mots que sur le site ──
+// ── Calendrier ──
+// Le calendrier d'origine, affiné (27 déc 2026) : une boîte par programme, le
+// contour, le titre et l'heure à la couleur du changement. Les feuilles de
+// calendrier à bandeau plein et l'agenda sans boîte ont été essayés et écartés.
+//
+// Pastilles après l'heure, mêmes mots que sur le site :
 //   ANULAT           annulé
 //   MUTAT            remplace l'activité habituelle à la même heure, venu d'un autre jour
 //   MODIFICAT        titre ou heure changés sur place
 //   PROGRAM SPECIAL  programme en plus du programme habituel (« Adăugat » seul
 //                    ne disait pas ce qui était ajouté, choix du 22 nov 2026)
 //   ANUNȚ            événement, invité ou annonce (ex. la chorale partie à Graz)
-
 const BADGES = {
     moved: "MUTAT",
     changed: "MODIFICAT",
@@ -108,28 +112,26 @@ const BADGES = {
     movedFrom: "ANULAT",
 };
 
-function badge(status) {
-    if (!BADGES[status]) return "";
-    return `<span class="tone" style="display:inline-block;padding:3px 9px;border-radius:999px;background-color:${TONES[chipKind(status)]};color:#ffffff;font-size:10px;font-weight:900;letter-spacing:0.6px;line-height:1.4;vertical-align:1px;white-space:nowrap;">${BADGES[status]}</span>`;
-}
+// Couleurs par nature de changement, en clair puis en mode sombre. Les textes
+// clairs sont assez foncés pour que Gmail, qui inverse lui-même les couleurs sans
+// lire nos règles, les éclaircisse : l'ancien rouge y restait presque illisible.
+const KINDS = {
+    n: { text: "#0f172a", border: "#dcdfe4", darkText: "#f1f5f9", darkBorder: "#3e3e3e" }, // programme habituel
+    s: { text: "#17693a", border: "#9fcdb0", darkText: "#7fcf9c", darkBorder: "#47795a" }, // vert : programme ajouté
+    e: { text: "#0f4c8a", border: "#a3bfdf", darkText: "#93c5fd", darkBorder: "#48698f" }, // bleu : événement, invité, annonce
+    m: { text: "#855200", border: "#dcc08a", darkText: "#e5bd6a", darkBorder: "#85703f" }, // jaune : déplacé ou modifié
+    c: { text: "#b42318", border: "#e3aca7", darkText: "#f1908a", darkBorder: "#8f5450" }, // rouge : annulé (y compris le jour de départ d'un déplacement)
+};
+const BOX_BG = "#f5f5f5";
+const BOX_BG_DARK = "#232323";
 
-// Séparateurs : un gris moyen. Le gris très clair d'avant, inversé par le mode
-// sombre de certaines messageries, devenait presque noir.
-const RULE = "#cbd5e1";
-
-// ── Boîte du jour ──
-
-// Couleurs par nature de changement. Elles ne servent que de fond, au bandeau du
-// jour et à la pastille, avec un texte blanc ; titres et heures restent neutres.
-// Gmail recolore lui-même le mail en mode sombre, sans lire nos règles : les
-// titres rouges sur boîte claire y devenaient presque illisibles. Ces tons
-// moyens restent reconnaissables et lisibles même inversés (27 déc 2026).
-const TONES = {
-    n: "#64748b", // programme habituel
-    s: "#2b8a4f", // vert : programme ajouté
-    e: "#2f74c8", // bleu : événement, invité, annonce
-    m: "#a96a12", // jaune foncé : déplacé ou modifié
-    c: "#d13f3f", // rouge : annulé (y compris le jour de départ d'un déplacement)
+// Les mêmes règles sombres, pour les messageries à prefers-color-scheme et pour Outlook.
+const calendarDarkCss = (scope) => {
+    const on = (cls) => scope.map((x) => `${x}${cls}`).join(",");
+    return [
+        `${on(".line")}{background-color:#333333 !important;}`,
+        ...Object.entries(KINDS).map(([k, c]) => `${on(`.k-${k}`)}{color:${c.darkText} !important;}\n${on(`.box-${k}`)}{background-color:${BOX_BG_DARK} !important;border-color:${c.darkBorder} !important;}`),
+    ].join("\n");
 };
 
 function chipKind(status) {
@@ -140,64 +142,63 @@ function chipKind(status) {
     return "s";
 }
 
-// Une feuille de calendrier : le jour sur un bandeau de couleur, la date dessous.
-// Toujours la même taille, avec ou sans note (choix du 23 nov 2026).
-// Jour en 13px, lisible sur téléphone ; 78px laisse tenir DUMINICĂ (27 déc 2026).
-function dayChip(kind, dayName, dateUTC) {
-    return `<table role="presentation" width="78" cellpadding="0" cellspacing="0" style="border-collapse:separate;width:78px;">
-<tr><td class="tone" align="center" style="background-color:${TONES[kind]};border-radius:9px 9px 0 0;padding:6px 0 5px;font-size:13px;font-weight:900;color:#ffffff;letter-spacing:0.2px;line-height:1.1;white-space:nowrap;text-transform:uppercase;">${escapeHtml(dayName.toUpperCase())}</td></tr>
-<tr><td class="day-num" align="center" style="background-color:#f0f0f0;border-radius:0 0 9px 9px;padding:5px 0 6px;font-size:24px;font-weight:900;color:#0f172a;line-height:1.15;">${dateUTC.getUTCDate()}</td></tr>
-</table>`;
+function badge(status) {
+    if (!BADGES[status]) return "";
+    const kind = chipKind(status);
+    const c = KINDS[kind];
+    return `<span class="box-${kind} k-${kind}" style="display:inline-block;padding:2px 7px;border-radius:5px;background-color:${BOX_BG};border:1px solid ${c.border};color:${c.text};font-size:10px;font-weight:700;letter-spacing:0.5px;line-height:1.4;vertical-align:1px;white-space:nowrap;">${BADGES[status]}</span>`;
 }
+
+// Toujours la même taille, avec ou sans note (choix du 23 nov 2026). Le jour en
+// 11px : en 8px il était trop petit ; 70px laisse tenir DUMINICĂ.
+function dayChip(kind, dayName, dateUTC) {
+    const c = KINDS[kind];
+    const normal = kind === "n";
+    return `<div class="box-${kind}" style="width:68px;background-color:${BOX_BG};border:1px solid ${c.border};border-radius:8px;padding:7px 0 6px;text-align:center;">
+<div class="${normal ? "t-muted" : `k-${kind}`}" style="font-size:11px;font-weight:700;color:${normal ? "#64748b" : c.text};line-height:1.2;white-space:nowrap;">${escapeHtml(dayName.toUpperCase())}</div>
+<div class="k-${kind}" style="font-size:21px;font-weight:700;color:${c.text};line-height:1.2;padding-top:1px;">${dateUTC.getUTCDate()}</div>
+</div>`;
+}
+
+// Séparateur en couleur de fond : en bordure, Outlook sur iPhone l'affichait
+// presque blanc en mode sombre.
+const LINE = `<tr><td class="line" colspan="2" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#dcdfe4;">&nbsp;</td></tr>`;
 
 function dayRow(kind, day, isLast, content, { cls = "", valign = "top", style = "" } = {}) {
-    const border = isLast ? "" : `border-bottom:1px solid ${RULE};`;
     const pad = isLast ? "14px 0 2px" : "14px 0";
     return `<tr>
-<td class="rule" width="78" valign="top" style="padding:${pad};${border}">${dayChip(kind, day.name, day.date)}</td>
-<td class="rule${cls ? ` ${cls}` : ""}" valign="${valign}" style="padding:${isLast ? "14px 0 2px 12px" : "14px 0 14px 12px"};${border}${style}">${content}</td>
-</tr>`;
+<td width="70" valign="top" style="padding:${pad};">${dayChip(kind, day.name, day.date)}</td>
+<td${cls ? ` class="${cls}"` : ""} valign="${valign}" style="padding:${pad};padding-left:14px;${style}">${content}</td>
+</tr>${isLast ? "" : `\n${LINE}`}`;
 }
 
-// Un programme de la journée : le titre, puis l'heure et la pastille, puis la note.
+// Une ligne : le titre, puis l'heure et la pastille, puis la note.
 // La pastille suit l'heure, toujours courte : après le titre, elle passait à la
 // ligne sur téléphone.
-function programHtml(row, first) {
-    // Annulé : barré et gris, la pastille rouge le dit en toutes lettres.
-    const off = chipKind(row.status) === "c";
-    const look = off
-        ? { cls: "t-muted", color: "#64748b", timeCls: "t-muted", timeColor: "#64748b", strike: "text-decoration:line-through;" }
-        : { cls: "t-head", color: "#0f172a", timeCls: "t-time", timeColor: "#475569", strike: "" };
+function calendarRow(day, row, isLast) {
+    const kind = chipKind(row.status);
+    const c = KINDS[kind];
     const tag = badge(row.status);
 
     // Plusieurs événements au même créneau : une puce chacun.
     const names = [row.title, ...(row.alsoTitles || [])];
-    const title = names.map((x, i) => `<div class="${look.cls}" style="font-size:16px;color:${look.color};font-weight:700;line-height:1.45;${look.strike}${i ? "padding-top:2px;" : ""}">${names.length > 1 ? "&bull;&nbsp;" : ""}${escapeHtml(x)}</div>`).join("");
+    const title = names.map((x, i) => `<div class="k-${kind}" style="font-size:16px;color:${c.text};font-weight:700;line-height:1.4;${i ? "padding-top:2px;" : ""}">${names.length > 1 ? "&bull;&nbsp;" : ""}${escapeHtml(x)}</div>`).join("");
     const times = row.times.length
         ? `<span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${timesHtml(row.times)}</span>`
         : "";
     const time = times || tag
-        ? `<div class="${look.timeCls}" style="font-size:15px;font-weight:700;color:${look.timeColor};line-height:1.45;padding-top:2px;">${times}${times && tag ? "&nbsp; " : ""}${tag}</div>`
+        ? `<div class="${kind === "n" ? "t-time" : `k-${kind}`}" style="font-size:15px;color:${kind === "n" ? "#475569" : c.text};line-height:1.45;padding-top:3px;">${times}${times && tag ? "&nbsp; " : ""}${tag}</div>`
         : "";
     const noteText = row.noteIsProgram ? `${PROGRAM_LABEL}${row.program}` : row.note;
     const note = noteText
-        ? `<div class="t-muted" style="font-size:13px;color:#64748b;padding-top:2px;line-height:1.45;">${escapeHtml(noteText)}</div>`
+        ? `<div class="t-muted" style="font-size:13px;color:#64748b;padding-top:3px;line-height:1.45;">${escapeHtml(noteText)}</div>`
         : "";
 
-    return `<div style="${first ? "" : "padding-top:12px;"}">
+    return dayRow(kind, day, isLast, `
 ${title}
 ${time}
 ${note}
-</div>`;
-}
-
-// Une boîte par jour, avec tous ses programmes à côté : mardi n'est plus écrit
-// deux fois. La boîte prend la couleur du changement de la journée ; s'il y en a
-// de deux sortes (Cina Domnului le matin, soir annulé), elle reste grise et les
-// pastilles portent chacune la leur.
-function calendarRow(day, isLast) {
-    const kinds = [...new Set(day.rows.map((r) => chipKind(r.status)))].filter((k) => k !== "n");
-    return dayRow(kinds.length === 1 ? kinds[0] : "n", day, isLast, day.rows.map((r, i) => programHtml(r, i === 0)).join("\n"));
+`);
 }
 
 // Un jour sans aucun créneau (pause d'été qui n'est pas affichée, par exemple)
@@ -207,11 +208,20 @@ function emptyDayRow(day, isLast) {
 }
 
 function calendarHtml(days) {
-    return days.map((day, i) => {
-        const isLast = i === days.length - 1;
-        return day.rows.length ? calendarRow(day, isLast) : emptyDayRow(day, isLast);
+    const all = [];
+    days.forEach((day) => {
+        if (!day.rows.length) all.push({ day, row: null });
+        day.rows.forEach((row) => all.push({ day, row }));
+    });
+    return all.map(({ day, row }, i) => {
+        const isLast = i === all.length - 1;
+        return row ? calendarRow(day, row, isLast) : emptyDayRow(day, isLast);
     }).join("\n");
 }
+
+// Séparateur des sections : un gris moyen. Le gris très clair d'avant, inversé par
+// le mode sombre de certaines messageries, devenait presque noir.
+const RULE = "#cbd5e1";
 
 // La suite d'un événement après le dimanche (des invités encore là lundi) :
 // sous le calendrier, avec un intertitre pour ne pas la confondre avec le
@@ -414,7 +424,7 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 .t-muted{color:#8a97a8 !important;}
 .t-accent,.t-accent .no-detect,.t-accent a,.t-accent a:link,.t-accent a:visited{color:#93c5fd !important;}
 .rule{border-color:#4a4a4a !important;}
-.day-num{background-color:#2a2a2a !important;color:#f1f5f9 !important;}
+${calendarDarkCss([""])}
 .t-time,.t-time .no-detect{color:#cbd5e1 !important;}
 .box-msg{background-color:#0c2340 !important;border-color:#60a5fa !important;}
 .btn-line{color:#93c5fd !important;border-color:#60a5fa !important;}
@@ -427,8 +437,7 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 [data-ogsc] .t-head,[data-ogsc] .t-head .no-detect,[data-ogsb] .t-head,[data-ogsb] .t-head .no-detect{color:#f1f5f9 !important;}
 [data-ogsc] .t-accent,[data-ogsc] .t-accent a,[data-ogsc] .t-accent .no-detect,[data-ogsb] .t-accent,[data-ogsb] .t-accent a,[data-ogsb] .t-accent .no-detect{color:#93c5fd !important;}
 [data-ogsc] .rule,[data-ogsb] .rule{border-color:#4a4a4a !important;}
-[data-ogsc] .tone,[data-ogsb] .tone{color:#ffffff !important;}
-[data-ogsc] .day-num,[data-ogsb] .day-num{background-color:#2a2a2a !important;color:#f1f5f9 !important;}
+${calendarDarkCss(["[data-ogsc] ", "[data-ogsb] "])}
 [data-ogsc] .t-time,[data-ogsb] .t-time{color:#cbd5e1 !important;}
 [data-ogsc] .t-body,[data-ogsb] .t-body{color:#b6c2d4 !important;}
 [data-ogsc] .t-muted,[data-ogsb] .t-muted{color:#8a97a8 !important;}
