@@ -115,14 +115,16 @@ const BADGES = {
 // Couleurs par nature de changement, en clair puis en mode sombre. Les textes
 // clairs sont assez foncés pour que Gmail, qui inverse lui-même les couleurs sans
 // lire nos règles, les éclaircisse : l'ancien rouge y restait presque illisible.
+// Boîtes blanches en clair : sur le gris, les couleurs paraissaient sales ; une
+// boîte teintée deviendrait un aplat foncé dans Gmail en sombre (27 déc 2026).
 const KINDS = {
-    n: { text: "#0f172a", border: "#dcdfe4", darkText: "#f1f5f9", darkBorder: "#3e3e3e" }, // programme habituel
-    s: { text: "#17693a", border: "#9fcdb0", darkText: "#7fcf9c", darkBorder: "#47795a" }, // vert : programme ajouté
-    e: { text: "#0f4c8a", border: "#a3bfdf", darkText: "#93c5fd", darkBorder: "#48698f" }, // bleu : événement, invité, annonce
-    m: { text: "#855200", border: "#dcc08a", darkText: "#e5bd6a", darkBorder: "#85703f" }, // jaune : déplacé ou modifié
-    c: { text: "#b42318", border: "#e3aca7", darkText: "#f1908a", darkBorder: "#8f5450" }, // rouge : annulé (y compris le jour de départ d'un déplacement)
+    n: { text: "#0f172a", border: "#d5dce5", darkText: "#f1f5f9", darkBorder: "#3e3e3e" }, // programme habituel
+    s: { text: "#15803d", border: "#7fc498", darkText: "#7fcf9c", darkBorder: "#47795a" }, // vert : programme ajouté
+    e: { text: "#1d5fae", border: "#86b0de", darkText: "#93c5fd", darkBorder: "#48698f" }, // bleu : événement, invité, annonce
+    m: { text: "#b45309", border: "#e6b066", darkText: "#e5bd6a", darkBorder: "#85703f" }, // jaune : déplacé ou modifié
+    c: { text: "#c62222", border: "#e99191", darkText: "#f1908a", darkBorder: "#8f5450" }, // rouge : annulé (y compris le jour de départ d'un déplacement)
 };
-const BOX_BG = "#f5f5f5";
+const BOX_BG = "#ffffff";
 const BOX_BG_DARK = "#232323";
 
 // Les mêmes règles sombres, pour les messageries à prefers-color-scheme et pour Outlook.
