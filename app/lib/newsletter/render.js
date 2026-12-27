@@ -155,11 +155,11 @@ function badge(status) {
 function dayChip(kind, dayName, dateUTC) {
     const c = KINDS[kind];
     const normal = kind === "n";
-    // Le mois en petit après le jour, « 28.12 » : la semaine peut en couvrir deux.
+    // Le mois en petit après le jour, « 28/12 » : la semaine peut en couvrir deux.
     const month = String(dateUTC.getUTCMonth() + 1).padStart(2, "0");
     return `<div class="box-${kind}" style="width:68px;background-color:${c.bg};border:1px solid ${c.border};border-radius:8px;padding:7px 0 6px;text-align:center;">
 <div class="${normal ? "t-muted" : `k-${kind}`}" style="font-size:11px;font-weight:700;color:${normal ? "#64748b" : c.text};line-height:1.2;white-space:nowrap;">${escapeHtml(dayName.toUpperCase())}</div>
-<div class="k-${kind}" style="font-size:21px;font-weight:700;color:${c.text};line-height:1.2;padding-top:1px;white-space:nowrap;"><span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${dateUTC.getUTCDate()}<span style="font-size:13px;font-weight:400;color:inherit !important;">.${month}</span></span></div>
+<div class="k-${kind}" style="font-size:21px;font-weight:700;color:${c.text};line-height:1.2;padding-top:1px;white-space:nowrap;"><span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${dateUTC.getUTCDate()}<span style="font-size:14px;font-weight:400;color:inherit !important;"><span style="padding:0 2px;color:inherit !important;">/</span>${month}</span></span></div>
 </div>`;
 }
 
