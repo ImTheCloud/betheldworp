@@ -173,9 +173,10 @@ export async function loadWeek(weekKey, { withSequel = true } = {}) {
         const program = c.status === "event" && normalizeActivityTitle(c.baseTitle) !== normalizeActivityTitle(c.title)
             ? c.baseTitle
             : c.status === "extra" ? SPECIAL_PROGRAM : "";
-        // Heure changée à la main : l'e-mail dit que c'est l'heure, sans rappeler
-        // l'horaire habituel (27 déc 2026).
+        // Changement fait à la main : l'e-mail dit si c'est l'heure, le programme
+        // ou les deux, sans rappeler l'horaire habituel (27 déc 2026).
         const timeChanged = c.status === "changed" && (USUAL_TIMES[c.id] || []).join() !== c.timeLabels.join();
+        const titleChanged = c.status === "changed" && normalizeActivityTitle(c.title) !== normalizeActivityTitle(c.baseTitle);
         return {
             key: c.key,
             dayIndex,
@@ -183,6 +184,7 @@ export async function loadWeek(weekKey, { withSequel = true } = {}) {
             title: c.title,
             times: c.timeLabels,
             timeChanged,
+            titleChanged,
             note: note ? note.charAt(0).toUpperCase() + note.slice(1) : "",
             eventId,
             alsoEventIds: c.alsoEventIds || [],

@@ -100,8 +100,8 @@ function stripGreeting(text) {
 // Mot après l'heure, les mêmes que sur le site :
 //   Anulat           annulé
 //   Mutat            remplace l'activité habituelle à la même heure, venu d'un autre jour
-//   Modificat        activité changée sur place, à la même heure
-//   Oră modificată   heure changée
+//   Modificat        changé sur place, en disant quoi : « Oră modificată »,
+//                    « Program modificat » ou « Oră și program modificate »
 //   Program special  programme en plus du programme habituel (« Adăugat » seul
 //                    ne disait pas ce qui était ajouté, choix du 22 nov 2026)
 //   Anunț            événement, invité ou annonce (ex. la chorale partie à Graz)
@@ -137,9 +137,12 @@ const calendarDarkCss = (scope) => {
     ].join("\n");
 };
 
-/** Le mot du changement ; une heure changée le dit clairement. */
+/** Le mot du changement ; une modification dit ce qui change. */
 function statusWord(row) {
-    return row.timeChanged ? "Oră modificată" : STATUS_WORDS[row.status] || "";
+    if (row.timeChanged && row.titleChanged) return "Oră și program modificate";
+    if (row.timeChanged) return "Oră modificată";
+    if (row.titleChanged) return "Program modificat";
+    return STATUS_WORDS[row.status] || "";
 }
 
 function chipKind(status) {
@@ -374,7 +377,7 @@ export function defaultSubject(week, headline) {
 
 // « Anulat: Repetiția corului mixt (miercuri). Oră modificată: Seară de rugăciune (joi, 19:00). »
 function changesPhrase(week) {
-    const kinds = ["Anulat", "Mutat", "Oră modificată", "Modificat"];
+    const kinds = ["Anulat", "Mutat", "Oră și program modificate", "Oră modificată", "Program modificat", "Modificat"];
     return kinds.map((label) => {
         const rows = week.changes.filter((r) => statusWord(r) === label).sort((a, b) => a.dayIndex - b.dayIndex);
         if (!rows.length) return "";
