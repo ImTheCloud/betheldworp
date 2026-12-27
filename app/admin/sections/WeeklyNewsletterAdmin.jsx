@@ -480,7 +480,10 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                                 )}
                             </>
                         )}
-                        {(status.blocked.length > 0 || status.missingInBrevo.length > 0 || status.onlyInBrevo.length > 0) && (
+                        {status.blocked.length > 0 && (
+                            <p className="wn-muted">{status.blocked.length === 1 ? "O adresă blocată de Brevo nu primește nimic" : `${status.blocked.length} adrese blocate de Brevo nu primesc nimic`}: {status.blocked.join(", ")}.</p>
+                        )}
+                        {(status.missingInBrevo.length > 0 || status.onlyInBrevo.length > 0) && (
                             <button type="button" className="wn-link" onClick={() => setShowDetails((v) => !v)}>
                                 {showDetails ? "Ascunde detaliile" : "Detalii despre abonați"}
                             </button>
@@ -488,7 +491,6 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                         {showDetails && (
                             <div className="wn-details">
                                 {status.missingInBrevo.length > 0 && <p><b>Lipsesc din Brevo, vor fi adăugați la trimitere ({status.missingInBrevo.length}):</b> {status.missingInBrevo.join(", ")}</p>}
-                                {status.blocked.length > 0 && <p><b>Dezabonați din Brevo, nu primesc nimic ({status.blocked.length}):</b> {status.blocked.join(", ")}</p>}
                                 {status.onlyInBrevo.length > 0 && <p><b>În Brevo dar nu activi pe site, nu primesc nimic ({status.onlyInBrevo.length}):</b> {status.onlyInBrevo.join(", ")}</p>}
                             </div>
                         )}

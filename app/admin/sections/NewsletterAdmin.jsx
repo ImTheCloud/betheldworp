@@ -42,7 +42,7 @@ function IconUndo(props) {
     );
 }
 
-function SubscriberCard({ item, expanded, draftEmail, saveState, onToggle, onChange, onSave, onDelete, onResubscribe }) {
+function SubscriberCard({ item, blocked, expanded, draftEmail, saveState, onToggle, onChange, onSave, onDelete, onResubscribe }) {
     const id = safeStr(item?.id).trim();
     const draft = safeStr(draftEmail).trim();
     const dirty = draft.toLowerCase() !== id.toLowerCase();
@@ -64,6 +64,9 @@ function SubscriberCard({ item, expanded, draftEmail, saveState, onToggle, onCha
                     <div className="adminAnnIdChip" style={{ fontWeight: 700, color: item?.unsubscribed ? '#dc2626' : 'inherit' }}>{id}</div>
                     {item?.unsubscribed && (
                         <span style={{ fontSize: 11, backgroundColor: '#fee2e2', color: '#dc2626', padding: '2px 6px', borderRadius: 4, fontWeight: 600 }}>Unsubscribed</span>
+                    )}
+                    {blocked && (
+                        <span style={{ fontSize: 11, backgroundColor: '#fef3c7', color: '#92400e', padding: '2px 6px', borderRadius: 4, fontWeight: 600, whiteSpace: "nowrap" }}>Blocked by Brevo</span>
                     )}
                     <button
                         type="button"
@@ -227,12 +230,33 @@ export default function NewsletterAdmin({ onDirtyChange }) {
         });
     }, []);
 
+    // Adresses actives sur le site mais bloquées par Brevo : elles ne reçoivent
+    // rien, donc elles ne comptent pas comme actives (même total que Weekly email).
+    // null = pas encore lu ; "error" = Brevo n'a pas répondu.
+    const [blockedEmails, setBlockedEmails] = useState(null);
+    const loadBlocked = useCallback(async () => {
+        try {
+            const res = await fetch("/api/newsletter/blocked", { method: "POST", headers: await adminAuthHeaders() });
+            const data = await res.json().catch(() => ({}));
+            if (!mountedRef.current) return;
+            setBlockedEmails(res.ok && data.ok ? new Set(data.blocked) : "error");
+        } catch (e) {
+            console.error("Brevo blocked read error:", e);
+            if (mountedRef.current) setBlockedEmails("error");
+        }
+    }, []);
+    const isBlocked = useCallback(
+        (item) => !item.unsubscribed && blockedEmails instanceof Set && blockedEmails.has(item.id.toLowerCase()),
+        [blockedEmails]
+    );
+
     // Global subscription counts stay independent of search and pagination.
     const subscriptionCounts = useMemo(() => {
         const total = items.length;
         const unsubscribed = items.filter((item) => item.unsubscribed).length;
-        return { active: total - unsubscribed, unsubscribed, total };
-    }, [items]);
+        const blocked = items.filter(isBlocked).length;
+        return { active: total - unsubscribed - blocked, blocked, unsubscribed, total };
+    }, [items, isBlocked]);
 
     // Sorting logic
     const sortedItems = useMemo(() => {
@@ -292,6 +316,11 @@ export default function NewsletterAdmin({ onDirtyChange }) {
             if (timeoutRef.current) clearTimeout(timeoutRef.current);
         };
     }, []);
+
+    useEffect(() => {
+        const timer = setTimeout(loadBlocked, 0);
+        return () => clearTimeout(timer);
+    }, [loadBlocked]);
 
     useEffect(() => {
         const unsub = onSnapshot(
@@ -401,8 +430,9 @@ export default function NewsletterAdmin({ onDirtyChange }) {
                 `The change is saved on the site, but Brevo did not apply it for ${email}. Press “Sync Brevo” later to repair the list.`
             );
         }
+        if (ok) loadBlocked();
         return ok;
-    }, [openInfoModal]);
+    }, [openInfoModal, loadBlocked]);
 
     // Retire l'adresse de la liste d'envoi. Si la personne s'était désabonnée, on
     // la met en blocklist au lieu de la supprimer : effacer le contact effacerait
@@ -461,7 +491,7 @@ export default function NewsletterAdmin({ onDirtyChange }) {
                     : "Nobody was missing from Brevo ✓",
             ];
             if (data.failed.length) lines.push(`Could not add (${data.failed.length}): ${data.failed.join(", ")}`);
-            if (data.blocked.length) lines.push(`Unsubscribed in Brevo but still active on the site (${data.blocked.length}): ${data.blocked.join(", ")}. They receive nothing.`);
+            if (data.blocked.length) lines.push(`Blocked by Brevo (unsubscribed there, or mailbox full or closed) but still active on the site (${data.blocked.length}): ${data.blocked.join(", ")}. They receive nothing.`);
             if (data.onlyInBrevo.length) lines.push(`In Brevo but not active on the site (${data.onlyInBrevo.length}): ${data.onlyInBrevo.join(", ")}. The weekly email skips them.`);
             const title = data.failed.length ? "Sync partly done" : "Brevo is in sync";
             if (!data.blocked.length) {
@@ -745,9 +775,16 @@ export default function NewsletterAdmin({ onDirtyChange }) {
                             <>
                                 <span style={{ whiteSpace: "nowrap" }}>{subscriptionCounts.active} active</span>
                                 <span aria-hidden="true">·</span>
+                                {subscriptionCounts.blocked > 0 ? (
+                                    <>
+                                        <span style={{ whiteSpace: "nowrap", color: "#b45309" }} title="Active on the site, but Brevo no longer sends to them (unsubscribed there, or mailbox full or closed)">{subscriptionCounts.blocked} blocked by Brevo</span>
+                                        <span aria-hidden="true">·</span>
+                                    </>
+                                ) : null}
                                 <span style={{ whiteSpace: "nowrap" }}>{subscriptionCounts.unsubscribed} unsubscribed</span>
                                 <span aria-hidden="true">·</span>
                                 <span style={{ whiteSpace: "nowrap" }}>{subscriptionCounts.total} total</span>
+                                {blockedEmails === "error" ? <span style={{ color: "#b45309" }}>Brevo did not answer: blocked addresses not deducted</span> : null}
                             </>
                         )}
                     </span>
@@ -815,6 +852,7 @@ export default function NewsletterAdmin({ onDirtyChange }) {
                             <SubscriberCard
                                 key={it.id}
                                 item={it}
+                                blocked={isBlocked(it)}
                                 expanded={expandedIds.has(it.id)}
                                 draftEmail={safeStr(draftsById[it.id] ?? it.id)}
                                 saveState={saveStateById[it.id] || "idle"}

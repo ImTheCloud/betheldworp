@@ -62,6 +62,23 @@ async function siteActiveEmails(token) {
     )];
 }
 
+/** Abonnés actifs sur le site que Brevo bloque (désinscrits là-bas, boîte pleine ou morte). */
+export async function blockedActiveEmails(token) {
+    const [active, listed] = await Promise.all([siteActiveEmails(token), listContactsOfList()]);
+    if (!listed.ok) throw new Error(`Brevo list read failed: ${listed.status}`);
+    const inList = new Map(listed.contacts.map((c) => [normalizeEmail(c.email), c]));
+    const blocked = [];
+    for (const email of active) {
+        let contact = inList.get(email);
+        if (!contact) {
+            const fiche = await getContact(email);
+            contact = fiche.ok ? fiche.body : null;
+        }
+        if (isBlockedForNewsletter(contact)) blocked.push(email);
+    }
+    return blocked;
+}
+
 /**
  * Qui recevrait la newsletter de la semaine si on l'envoyait maintenant.
  * Ne modifie rien.
