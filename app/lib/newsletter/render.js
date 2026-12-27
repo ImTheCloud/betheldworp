@@ -189,16 +189,18 @@ function railCells(on) {
     return `${side}<td${on ? ' class="rail-line"' : ""} width="2" style="width:2px;${TINY}${on ? "background-color:#d4d4d4;" : ""}">&nbsp;</td>${side}`;
 }
 
-// Moitié haute ou basse du cadre d'un jour. Le contour est un fond de 1px autour,
-// pas une bordure : en mode sombre, Outlook sur iPhone affichait les bordures
-// claires presque blanches.
+// Moitié haute ou basse du cadre d'un jour. Le contour est le fond de la case, vu
+// à travers une bordure transparente : en mode sombre, Outlook sur iPhone affichait
+// les bordures claires presque blanches. Pas une marge de 1px : sur PC, avec un zoom
+// sous 100 %, l'arrondi l'effaçait et le cadre restait ouvert ; une bordure garde
+// toujours au moins un point d'écran.
 function frameCell(top, content) {
-    const outer = top ? "padding:1px 1px 0;border-radius:10px 10px 0 0;" : "padding:0 1px 1px;border-radius:0 0 10px 10px;";
+    const outer = top ? "border-bottom-width:0;border-radius:10px 10px 0 0;" : "border-top-width:0;border-radius:0 0 10px 10px;";
     const inner = top
         ? `class="day-head t-time" style="background-color:#f1f4f8;border-radius:9px 9px 0 0;padding:9px 14px;font-size:15px;line-height:1.4;color:#333333;"`
         : `class="day-body" style="background-color:#ffffff;border-radius:0 0 9px 9px;padding:11px 14px 13px;"`;
     return `<td style="padding-left:12px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;"><tr><td class="day-edge" style="background-color:#d9dfe7;${outer}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;"><tr><td class="day-edge" style="background-color:#d9dfe7;padding:0;border:1px solid transparent;mso-border-alt:solid #d9dfe7 .75pt;${outer}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;"><tr><td ${inner}>
 ${content}
 </td></tr></table>
