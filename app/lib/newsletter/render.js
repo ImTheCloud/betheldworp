@@ -137,12 +137,9 @@ const calendarDarkCss = (scope) => {
     ].join("\n");
 };
 
-/** Le mot du changement ; une modification dit ce qui change. */
+/** Le mot du changement ; une modification dit ce qui change (weekProgram.js). */
 function statusWord(row) {
-    if (row.timeChanged && row.titleChanged) return "Oră și program modificate";
-    if (row.timeChanged) return "Oră modificată";
-    if (row.titleChanged) return "Program modificat";
-    return STATUS_WORDS[row.status] || "";
+    return row.changedLabel || STATUS_WORDS[row.status] || "";
 }
 
 function chipKind(status) {

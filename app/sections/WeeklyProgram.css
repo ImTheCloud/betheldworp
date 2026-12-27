@@ -277,6 +277,27 @@
     z-index: 4;
 }
 
+/* « Oră și program modificate » dépasse d'une carte d'une demi-largeur de
+   téléphone : là, « Oră și program » suffit, le résumé dit la phrase entière. */
+.program-statusShort {
+    display: none;
+}
+
+@container program-card (inline-size < 200px) {
+    .program-statusFull {
+        display: none;
+    }
+
+    .program-statusShort {
+        display: inline;
+    }
+
+    .program-status--tag {
+        left: 8px;
+        letter-spacing: 0;
+    }
+}
+
 .program-note {
     margin: -10px 0 14px;
     font-size: 13px;
@@ -343,7 +364,8 @@
     margin: 0;
     padding: 0;
     /* Une colonne pour les pastilles, aussi large que la plus longue
-       (« Program special ») : les textes restent alignés. */
+       (« Oră și program modificate ») : les textes restent alignés, chaque
+       pastille garde sa largeur. */
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     column-gap: 10px;
@@ -359,6 +381,7 @@
 }
 
 .program-changesItem .program-status {
+    justify-self: start;
     min-width: 72px;
     text-align: center;
     /* La bordure ne doit pas décaler la pastille du texte. */
@@ -672,8 +695,15 @@
         margin-bottom: 8px;
     }
 
+    /* La pastille au-dessus du texte : à côté, « Oră și program modificate »
+       prendrait la moitié de l'écran. */
     .program-changesList {
-        row-gap: 7px;
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 10px;
+    }
+
+    .program-changesItem {
+        row-gap: 4px;
     }
 
     .program-changesText {

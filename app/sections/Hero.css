@@ -247,8 +247,12 @@
         border-radius: 18px;
     }
 
+    /* Deux lignes au besoin : « Le verset du mois : Hébreux 12:28 » sortait du
+       cadre sur les petits téléphones. */
     .hero-verseLabel {
         font-size: 15px;
+        white-space: normal;
+        text-wrap: balance;
     }
 
     .hero-verseText {

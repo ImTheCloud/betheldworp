@@ -216,7 +216,8 @@ export const EMPTY_OVERRIDE = normalizeWeekOverride("", {});
  *   "cancelled"  Anulat     créneau annulé, rien ne le remplace ailleurs
  *   "movedFrom"  Anulat     créneau annulé dont l'activité a lieu un autre jour
  *   "moved"      Mutat      titre manuel qui reprend l'activité d'un créneau annulé
- *   "changed"    Modificat  titre ou heure changés à la main, sans déplacement
+ *   "changed"    Modificat  titre ou heure changés à la main, sans déplacement ;
+ *                           le mot dit quoi : heure, programme ou les deux
  *   "event"      Eveniment  créneau remplacé par un événement
  *   "extra"      Program special  réunion en plus du programme habituel
  *
@@ -293,8 +294,27 @@ export function computeProgramCards({ items, dateMetaById, override, eventsMap, 
         else if (isManual) status = "changed";
         else if (isOverrideCancelled || isSummerBreak) status = "cancelled";
 
+        const title = customTitle || (isReplaced ? replacementEvent.title : item?.title);
+        const displayTime = isReplaced && replacementEvent.time ? replacementEvent.time : null;
+        const cleanedTimes = safeArr(item?.times).map((x) => safeStr(x).trim()).filter(Boolean);
+        const timeLabels = customTime
+            ? splitTimes(customTime)
+            : (isReplaced && displayTime ? splitTimes(displayTime) : cleanedTimes.map(formatRange));
+
+        // Ce qu'une modification change : l'heure, le programme ou les deux. Le
+        // site et la newsletter le disent avec les mêmes mots (27 déc 2026).
+        const timeChanged = status === "changed" && timeLabels.join() !== cleanedTimes.map(formatRange).join();
+        const titleChanged = status === "changed" && !c.defaultTitles.includes(normalizeActivityTitle(title));
+        const changedLabel = timeChanged && titleChanged ? t("status_changed_both")
+            : timeChanged ? t("status_changed_time")
+                : titleChanged ? t("status_changed_program")
+                    : t("status_replaced");
+
+        // Pour les cartes étroites du site, où la phrase entière ne tient pas.
+        const statusShort = timeChanged && titleChanged ? t("status_changed_both_short") : "";
+
         const statusLabel = {
-            changed: t("status_replaced"),
+            changed: changedLabel,
             event: t("status_event"),
             cancelled: t("status_cancelled"),
             moved: t("status_moved"),
@@ -314,13 +334,6 @@ export function computeProgramCards({ items, dateMetaById, override, eventsMap, 
 
         const dm = safeStr(dateMetaById?.[id]?.dm || "");
         const full = safeStr(dateMetaById?.[id]?.full || "");
-
-        const title = customTitle || (isReplaced ? replacementEvent.title : item?.title);
-        const displayTime = isReplaced && replacementEvent.time ? replacementEvent.time : null;
-        const cleanedTimes = safeArr(item?.times).map((x) => safeStr(x).trim()).filter(Boolean);
-        const timeLabels = customTime
-            ? splitTimes(customTime)
-            : (isReplaced && displayTime ? splitTimes(displayTime) : cleanedTimes.map(formatRange));
 
         // Ce que la modification fait disparaître du créneau, pour le résumé :
         // lundi, le cor bărbătesc prend la place de la soirée des jeunes.
@@ -379,7 +392,7 @@ export function computeProgramCards({ items, dateMetaById, override, eventsMap, 
         }
 
         if (!displaced) cards.push({
-            key: id, id, day, title, baseTitle: item?.title || "", note, adminNote, status, statusLabel,
+            key: id, id, day, title, baseTitle: item?.title || "", note, adminNote, status, statusLabel, statusShort,
             timeLabels, dm, full, summaryNote, isCancelled, isManual, isReplaced, replacementEventId,
             replacesNote,
             // Autres événements du même programme (alsoEvents) : jamais de carte

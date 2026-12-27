@@ -506,7 +506,14 @@ export default function Program() {
                             {/* L'étiquette est posée à cheval sur le bord du haut : lisible,
                                 horizontale, et sans agrandir la carte sur téléphone. */}
                             {card.statusLabel && (
-                                <span className={`program-status program-status--tag program-status--${card.status}`}>{card.statusLabel}</span>
+                                <span className={`program-status program-status--tag program-status--${card.status}`}>
+                                    {card.statusShort ? (
+                                        <>
+                                            <span className="program-statusFull">{card.statusLabel}</span>
+                                            <span className="program-statusShort">{card.statusShort}</span>
+                                        </>
+                                    ) : card.statusLabel}
+                                </span>
                             )}
                             <div className="program-cardInnerFlat">
                                 <div className="program-cardTop">
