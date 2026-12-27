@@ -11,7 +11,7 @@ export async function POST(request) {
     try {
         const built = await buildNewsletter(payload, { token: admin.token });
         if (built.error) return NextResponse.json({ error: built.error }, { status: 400 });
-        const { weekKey, week, rendered } = built;
+        const { weekKey, week, rendered, previewHash } = built;
         return NextResponse.json({
             ok: true,
             weekKey,
@@ -23,7 +23,9 @@ export async function POST(request) {
             headlineKey: rendered.headlineKey,
             headlineOptions: rendered.headlineOptions,
             verseShown: !!rendered.verseKey,
+            image: rendered.heroImage,
             contentHash: rendered.contentHash,
+            previewHash,
             changes: week.changes.length,
             warnings: await collectWarnings(week, rendered),
         });

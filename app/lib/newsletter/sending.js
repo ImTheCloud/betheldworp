@@ -148,6 +148,11 @@ async function deliveryOf(entry) {
         state,
         delivered: Number(stats.delivered) || 0,
         bounced: (Number(stats.softBounces) || 0) + (Number(stats.hardBounces) || 0),
+        // Personnes différentes. Les ouvertures restent une estimation : l'iPhone
+        // ouvre parfois l'e-mail tout seul, d'autres messageries le cachent.
+        opened: Number(stats.uniqueViews) || 0,
+        clicked: Number(stats.uniqueClicks) || 0,
+        unsubscribed: Number(stats.unsubscriptions) || 0,
     };
 }
 
@@ -173,6 +178,29 @@ async function recordSend(weekKey, token, entry) {
         // l'historique du site n'est qu'un confort.
         console.error("newsletter_issues write failed:", err);
     }
+}
+
+/**
+ * Confie la campagne à Brevo et dit ce qui s'est vraiment passé.
+ *   "accepted"  Brevo l'a prise    "refused"  rien n'est parti, c'est sûr
+ *   "unknown"   Brevo n'a pas répondu clairement : elle est peut-être partie
+ * Une coupure réseau ou une erreur 5xx ne prouve pas un refus. Effacer alors la
+ * liste d'envoi ferait croire que rien n'est parti, et tout le monde recevrait
+ * la newsletter une deuxième fois à l'essai suivant.
+ */
+async function handOver(campaignId) {
+    const sent = await sendCampaignNow(campaignId).catch((err) => ({ ok: false, status: 0, body: String(err) }));
+    if (sent.ok) return { outcome: "accepted" };
+    const detail = `${sent.status} ${JSON.stringify(sent.body)}`;
+    if (sent.status >= 400 && sent.status < 500 && sent.status !== 408) return { outcome: "refused", detail };
+
+    for (let i = 0; i < 3; i++) {
+        await new Promise((r) => setTimeout(r, 1500));
+        const campaign = await getCampaign(campaignId).catch(() => null);
+        const status = String(campaign?.status || "").toLowerCase().replace(/[^a-z]/g, "");
+        if (["sent", "archive", "queued", "inprocess", "inreview"].includes(status)) return { outcome: "accepted" };
+    }
+    return { outcome: "unknown", detail };
 }
 
 /**
@@ -214,10 +242,13 @@ export async function sendWeek({ weekKey, token, rendered, expectedCount, adminE
             return { ok: false, error: "brevo_failed", detail: "Niciun destinatar nu a putut fi adăugat în lista Brevo." };
         }
 
-        // Deux envois lancés en même temps (double appui, deux téléphones)
-        // créeraient deux listes du même nom : seule la plus ancienne part.
-        const twins = (await listAllLists()).filter((l) => l.name === name && l.id !== listId);
-        if (twins.some((l) => l.id < listId)) {
+        // Deux envois lancés en même temps (double appui, deux téléphones) :
+        // seul le premier part. Une liste plus ancienne que la nôtre et absente
+        // du calcul des destinataires est celle d'un envoi parti entre-temps.
+        const known = new Set(plan.sends.map((s) => s.listId));
+        const rivals = (await listAllLists()).filter((l) =>
+            String(l.name || "").startsWith(listPrefix(weekKey)) && l.id < listId && !known.has(l.id));
+        if (rivals.length) {
             await deleteList(listId);
             return { ok: false, error: "already_sending" };
         }
@@ -230,8 +261,8 @@ export async function sendWeek({ weekKey, token, rendered, expectedCount, adminE
             listIds: [listId],
         });
 
-        const sent = await sendCampaignNow(campaignId);
-        if (!sent.ok) throw new Error(`Brevo sendNow failed: ${sent.status} ${JSON.stringify(sent.body)}`);
+        const { outcome, detail } = await handOver(campaignId);
+        if (outcome === "refused") throw new Error(`Brevo sendNow failed: ${detail}`);
 
         await recordSend(weekKey, token, {
             number,
@@ -245,6 +276,11 @@ export async function sendWeek({ weekKey, token, rendered, expectedCount, adminE
             by: adminEmail || "",
         });
 
+        if (outcome === "unknown") {
+            // La liste et la campagne restent : elles protègent du double envoi.
+            console.error("weekly send outcome unknown:", campaignId, detail);
+            return { ok: false, error: "send_unknown", detail };
+        }
         return { ok: true, number, listId, campaignId, count: sentTo.length, failed: [...failed] };
     } catch (err) {
         // Rien n'est parti : la liste ne doit pas faire croire le contraire.

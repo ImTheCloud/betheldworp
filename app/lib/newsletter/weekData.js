@@ -258,13 +258,16 @@ export async function loadWeek(weekKey, { withSequel = true } = {}) {
         if (!ev) return;
         const gk = normalizeActivityTitle(ev.title) || ev.id;
         if (!groups.has(gk)) {
-            groups.set(gk, { key: gk, title: ev.title, description: "", descriptions: [], image: "", place: "", eventIds: [], occurrences: [] });
+            groups.set(gk, { key: gk, title: ev.title, description: "", descriptions: [], image: "", place: "", address: "", eventIds: [], occurrences: [] });
         }
         const g = groups.get(gk);
         if (!g.eventIds.includes(ev.id)) g.eventIds.push(ev.id);
         if (ev.description && !g.descriptions.includes(ev.description)) g.descriptions.push(ev.description);
         if (!g.image && ev.image) g.image = absoluteImage(ev.image);
-        if (!g.place && ev.place && !/bethel/i.test(ev.place)) g.place = ev.place;
+        if (!g.place && ev.place && !/bethel/i.test(ev.place)) {
+            g.place = ev.place;
+            g.address = ev.address;
+        }
         let occ = g.occurrences.find((o) => o.dayIndex === r.dayIndex);
         if (!occ) {
             occ = { dayIndex: r.dayIndex, date: addDaysUTC(monday, r.dayIndex), times: [], programs: [], untilNote: "" };

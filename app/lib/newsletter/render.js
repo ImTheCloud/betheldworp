@@ -51,6 +51,17 @@ const INTRO = "Mai jos găsiți programul bisericii pentru săptămâna care urm
 const INTRO_DETAILS = "Detaliile despre evenimente le găsiți mai jos în acest e-mail, după calendar.";
 const INTRO_END = "Vă așteptăm cu drag să fim împreună în Casa Domnului!";
 
+// Une adresse web écrite dans un texte devient un lien ; la ponctuation qui la
+// suit n'en fait pas partie. S'applique au texte déjà échappé.
+function linkify(html) {
+    return html.replace(/https?:\/\/[^\s<]+/g, (match) => {
+        const url = match.replace(/(?:[.,;:!?)]|&quot;|&#39;)+$/, "");
+        return `<a class="t-accent" href="${url}" style="color:${BLUE};font-weight:700;overflow-wrap:anywhere;">${url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</a>${match.slice(url.length)}`;
+    });
+}
+
+const inline = (text) => linkify(escapeHtml(text));
+
 /**
  * Paragraphes d'un texte libre : ligne vide = nouveau paragraphe, retour
  * simple = <br>. Les lignes « - … » en fin de bloc deviennent une liste.
@@ -65,11 +76,11 @@ function paragraphs(text) {
             const lines = p.split("\n");
             let n = 0;
             while (n < lines.length && /^\s*-\s+/.test(lines[lines.length - 1 - n])) n++;
-            if (!n) return escapeHtml(p).replace(/\n/g, "<br />");
+            if (!n) return inline(p).replace(/\n/g, "<br />");
             const intro = lines.slice(0, lines.length - n).join("\n").trim();
             const items = lines.slice(lines.length - n).map((l) =>
-                `<li style="margin:2px 0;">${escapeHtml(l.replace(/^\s*-\s+/, ""))}</li>`).join("");
-            return `${intro ? escapeHtml(intro).replace(/\n/g, "<br />") : ""}<ul style="margin:${intro ? 4 : 0}px 0 0;padding-left:22px;">${items}</ul>`;
+                `<li style="margin:2px 0;">${inline(l.replace(/^\s*-\s+/, ""))}</li>`).join("");
+            return `${intro ? inline(intro).replace(/\n/g, "<br />") : ""}<ul style="margin:${intro ? 4 : 0}px 0 0;padding-left:22px;">${items}</ul>`;
         });
 }
 
@@ -78,10 +89,6 @@ function paragraphs(text) {
 // « Pacea Domnului, ») ferait doublon.
 function stripGreeting(text) {
     return String(text || "").replace(/^\s*pacea domnului[^\n]*\n/i, "");
-}
-
-function capitalizeMonth(s) {
-    return String(s).replace(/(\d+ )([a-zăâîșț])/g, (_, d, c) => d + c.toUpperCase());
 }
 
 // ── Pastilles (à côté du titre), mêmes mots et mêmes couleurs que le site ──
@@ -139,9 +146,9 @@ function chipKind(status) {
 // Toujours la même taille, avec ou sans note (choix du 23 nov 2026).
 function dayChip(kind, dayName, dateUTC) {
     const c = CHIPS[kind];
-    return `<div class="${c.cls}" style="width:52px;background-color:${c.bg};border:1px solid ${c.border};border-radius:10px;padding:6px 0 5px;text-align:center;">
-<div class="${c.cls}-lbl" style="font-size:8px;font-weight:900;color:${c.lbl};letter-spacing:0.2px;line-height:1.1;white-space:nowrap;text-transform:uppercase;">${escapeHtml(dayName.toUpperCase())}</div>
-<div class="${c.cls}-num" style="font-size:19px;font-weight:900;color:${c.num};line-height:1.15;padding-top:1px;">${dateUTC.getUTCDate()}</div>
+    return `<div class="${c.cls}" style="width:58px;background-color:${c.bg};border:1px solid ${c.border};border-radius:10px;padding:6px 0 5px;text-align:center;">
+<div class="${c.cls}-lbl" style="font-size:9px;font-weight:900;color:${c.lbl};letter-spacing:0.2px;line-height:1.1;white-space:nowrap;text-transform:uppercase;">${escapeHtml(dayName.toUpperCase())}</div>
+<div class="${c.cls}-num" style="font-size:20px;font-weight:900;color:${c.num};line-height:1.15;padding-top:1px;">${dateUTC.getUTCDate()}</div>
 </div>`;
 }
 
@@ -149,22 +156,22 @@ function dayRow(kind, day, isLast, content, { cls = "", valign = "top", style = 
     const border = isLast ? "" : `border-bottom:1px solid ${RULE};`;
     const pad = isLast ? "14px 0 2px" : "14px 0";
     return `<tr>
-<td class="rule" width="56" valign="top" style="padding:${pad};${border}">${dayChip(kind, day.name, day.date)}</td>
+<td class="rule" width="62" valign="top" style="padding:${pad};${border}">${dayChip(kind, day.name, day.date)}</td>
 <td class="rule${cls ? ` ${cls}` : ""}" valign="${valign}" style="padding:${isLast ? "14px 0 2px 12px" : "14px 0 14px 12px"};${border}${style}">${content}</td>
 </tr>`;
 }
 
-// Une ligne : le titre, puis l'heure et la pastille, puis la note.
+// Un programme de la journée : le titre, puis l'heure et la pastille, puis la note.
 // La pastille suit l'heure, toujours courte : après le titre, elle passait à la
 // ligne sur téléphone.
-function calendarRow(day, row, isLast) {
+function programHtml(row, first) {
     const kind = chipKind(row.status);
     const c = CHIPS[kind];
     const tag = badge(row.status);
 
     // Plusieurs événements au même créneau : une puce chacun.
     const names = [row.title, ...(row.alsoTitles || [])];
-    const title = names.map((x, i) => `<div class="${c.titleCls}" style="font-size:15px;color:${c.title};font-weight:700;line-height:1.45;${i ? "padding-top:2px;" : ""}">${names.length > 1 ? "&bull;&nbsp;" : ""}${escapeHtml(x)}</div>`).join("");
+    const title = names.map((x, i) => `<div class="${c.titleCls}" style="font-size:16px;color:${c.title};font-weight:700;line-height:1.45;${i ? "padding-top:2px;" : ""}">${names.length > 1 ? "&bull;&nbsp;" : ""}${escapeHtml(x)}</div>`).join("");
     const times = row.times.length
         ? `<span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${timesHtml(row.times)}</span>`
         : "";
@@ -176,11 +183,20 @@ function calendarRow(day, row, isLast) {
         ? `<div class="t-muted" style="font-size:13px;color:#64748b;padding-top:2px;line-height:1.45;">${escapeHtml(noteText)}</div>`
         : "";
 
-    return dayRow(kind, day, isLast, `
+    return `<div style="${first ? "" : "padding-top:12px;"}">
 ${title}
 ${time}
 ${note}
-`);
+</div>`;
+}
+
+// Une boîte par jour, avec tous ses programmes à côté : mardi n'est plus écrit
+// deux fois. La boîte prend la couleur du changement de la journée ; s'il y en a
+// de deux sortes (Cina Domnului le matin, soir annulé), elle reste grise et les
+// titres portent chacun la leur.
+function calendarRow(day, isLast) {
+    const kinds = [...new Set(day.rows.map((r) => chipKind(r.status)))].filter((k) => k !== "n");
+    return dayRow(kinds.length === 1 ? kinds[0] : "n", day, isLast, day.rows.map((r, i) => programHtml(r, i === 0)).join("\n"));
 }
 
 // Un jour sans aucun créneau (pause d'été qui n'est pas affichée, par exemple)
@@ -190,14 +206,9 @@ function emptyDayRow(day, isLast) {
 }
 
 function calendarHtml(days) {
-    const all = [];
-    days.forEach((day) => {
-        if (!day.rows.length) all.push({ day, row: null });
-        day.rows.forEach((row) => all.push({ day, row }));
-    });
-    return all.map(({ day, row }, i) => {
-        const isLast = i === all.length - 1;
-        return row ? calendarRow(day, row, isLast) : emptyDayRow(day, isLast);
+    return days.map((day, i) => {
+        const isLast = i === days.length - 1;
+        return day.rows.length ? calendarRow(day, isLast) : emptyDayRow(day, isLast);
     }).join("\n");
 }
 
@@ -224,8 +235,19 @@ ${calendarHtml(days)}
 
 // ── Événements ──
 
-// En haut et en bas de l'e-mail, strictement le même.
-const EVENTS_BUTTON = `<a class="cta" href="${SITE}/ro#evenimente" style="display:inline-block;background-color:#93c5fd;color:#082f49;text-decoration:none;font-weight:800;font-size:15px;padding:13px 28px;border-radius:12px;font-family:Arial,Helvetica,sans-serif;text-align:center;">Vezi evenimentele pe site</a>`;
+const MAPS = "https://www.google.com/maps/search/?api=1&query=Alsembergsesteenweg+572B,+1653+Beersel&query_place_id=ChIJWdWyrJPPw0cRL74a9ysasVE";
+const YOUTUBE = "https://www.youtube.com/@bisericapenticostalabethel7695";
+
+// En haut et en bas de l'e-mail, strictement le même. Une semaine sans
+// événement renvoie au programme : la page des événements serait vide.
+const siteButton = (hasEvents) => `<a class="cta" href="${SITE}/ro#${hasEvents ? "evenimente" : "program"}" style="display:inline-block;background-color:${BLUE};color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;padding:13px 28px;border-radius:12px;font-family:Arial,Helvetica,sans-serif;text-align:center;">${hasEvents ? "Vezi evenimentele pe site" : "Vezi programul pe site"}</a>`;
+
+// Un appui ajoute l'événement, avec toutes ses dates de la semaine, au
+// calendrier du téléphone (app/api/calendar/event).
+function calendarLink(week, group) {
+    const href = `${SITE}/api/calendar/event?week=${week.weekKey}&event=${encodeURIComponent(group.key)}`;
+    return `<div style="padding-top:14px;"><a class="btn-line" href="${escapeHtml(href)}" style="display:inline-block;border:1px solid #93b4ef;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:800;color:${BLUE};text-decoration:none;font-family:Arial,Helvetica,sans-serif;">Adaugă în calendar</a></div>`;
+}
 
 // « Serviciu Divin de dimineață » + « Serviciu Divin de seară »
 // → « Serviciu Divin de dimineață și de seară ».
@@ -253,7 +275,7 @@ function programNote(programs = []) {
 
 function occurrenceLine(o) {
     // dayIndex 7 et plus : suite de l'événement la semaine d'après.
-    const when = `${DAY_NAMES[o.dayIndex % 7]}, ${capitalizeMonth(dayMonth(o.date))}`;
+    const when = `${DAY_NAMES[o.dayIndex % 7]}, ${dayMonth(o.date)}`;
     const times = o.times.length
         ? `, <span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${timesHtml(o.times)}</span>`
         : "";
@@ -280,7 +302,7 @@ function chronological(groups, headline) {
 
 function bodyParagraphs(list, firstPadTop = 0) {
     return list.map((p, i) =>
-        `<div class="t-body" style="font-size:15px;line-height:1.7;color:#475569;${i || firstPadTop ? `padding-top:${i ? 12 : firstPadTop}px;` : ""}">${p}</div>`
+        `<div class="t-body" style="font-size:16px;line-height:1.65;color:#475569;${i || firstPadTop ? `padding-top:${i ? 12 : firstPadTop}px;` : ""}">${p}</div>`
     ).join("\n");
 }
 
@@ -293,9 +315,9 @@ function imageRow(src, alt) {
 
 // Un événement, sous le calendrier, toujours avec sa photo : celui dont la photo
 // ouvre l'e-mail la répète, sinon on la cherche (23 nov 2026).
-function eventHtml(group, first) {
+function eventHtml(week, group, first, light) {
     const img = group.image
-        ? `<div style="padding-top:12px;"><img class="img-round" src="${escapeHtml(group.image)}" width="576" alt="${escapeHtml(group.title)}" style="display:block;width:100%;max-width:576px;height:auto;border:0;border-radius:12px;" /></div>`
+        ? `<div style="padding-top:12px;"><img class="img-round" src="${escapeHtml(light(group.image))}" width="576" alt="${escapeHtml(group.title)}" style="display:block;width:100%;max-width:576px;height:auto;border:0;border-radius:12px;" /></div>`
         : "";
     const text = paragraphs(stripGreeting(group.description));
     const label = first
@@ -305,10 +327,11 @@ function eventHtml(group, first) {
 <td class="px" style="padding:20px 32px 0;font-family:Arial,Helvetica,sans-serif;">
 <div class="rule" style="border-top:1px solid ${RULE};padding-top:18px;">
 ${label}
-<div class="h2 t-head" style="font-size:21px;font-weight:900;color:#0f172a;line-height:1.3;">${escapeHtml(group.title)}</div>
-<div class="t-body" style="font-size:13px;font-weight:800;color:#475569;padding-top:6px;line-height:1.6;">${occurrencesHtml(group)}</div>
+<h2 class="h2 t-head" style="margin:0;font-size:21px;font-weight:900;color:#0f172a;line-height:1.3;">${escapeHtml(group.title)}</h2>
+<div class="t-body" style="font-size:14px;font-weight:800;color:#475569;padding-top:6px;line-height:1.6;">${occurrencesHtml(group)}</div>
 ${img}
 ${text.length ? `<div style="padding-top:10px;">${bodyParagraphs(text)}</div>` : ""}
+${calendarLink(week, group)}
 </div>
 </td>
 </tr>`;
@@ -323,10 +346,31 @@ function daysPhrase(group) {
 }
 
 export function defaultSubject(week, headline) {
-    const base = `Programul săptămânii (${week.range})`;
-    if (!headline) return base;
-    const more = week.eventGroups.length - 1;
-    return `${base} ${headline.title}${more > 0 ? ` + ${more} ${more === 1 ? "eveniment" : "evenimente"}` : ""}`;
+    // L'essentiel d'abord : un téléphone coupe l'objet après une quarantaine de
+    // caractères, et les dates seules prenaient toute la place.
+    if (headline) {
+        const more = week.eventGroups.length - 1;
+        return `${headline.title}${more > 0 ? ` + ${more} ${more === 1 ? "eveniment" : "evenimente"}` : ""}, programul săptămânii (${week.range})`;
+    }
+    return `${week.changes.length ? "Schimbări în programul" : "Programul"} săptămânii (${week.range})`;
+}
+
+// « Anulat: Repetiția corului mixt (miercuri). Modificat: Seară de rugăciune (joi, 19:00). »
+function changesPhrase(week) {
+    const kinds = [
+        ["Anulat", ["cancelled", "movedFrom"]],
+        ["Mutat", ["moved"]],
+        ["Modificat", ["changed"]],
+    ];
+    return kinds.map(([label, statuses]) => {
+        const rows = week.changes.filter((r) => statuses.includes(r.status)).sort((a, b) => a.dayIndex - b.dayIndex);
+        if (!rows.length) return "";
+        const items = rows.map((r) => {
+            const start = label === "Anulat" ? "" : String(r.times[0] || "").split("-")[0];
+            return `${r.title} (${[DAY_NAMES[r.dayIndex].toLowerCase(), start].filter(Boolean).join(", ")})`;
+        });
+        return `${label}: ${items.join(", ")}.`;
+    }).filter(Boolean).join(" ");
 }
 
 export function defaultPreheader(week, headline) {
@@ -334,8 +378,8 @@ export function defaultPreheader(week, headline) {
     // Tous les événements, pas seulement celui en tête.
     const announced = week.eventGroups.length > 1 ? chronological(week.eventGroups, headline) : headline ? [headline] : [];
     if (announced.length) parts.push(`${announced.map((g) => `${g.title}, ${daysPhrase(g)}`).join("; ")}.`);
-    if (week.changes.length) parts.push("Atenție la schimbările din program.");
-    parts.push(`Programul complet al bisericii Bethel Dworp, ${week.range}.`);
+    if (week.changes.length) parts.push(changesPhrase(week));
+    if (!parts.length) parts.push(`Toate zilele și orele de întâlnire la Bethel Dworp, ${week.range}.`);
     return parts.join(" ");
 }
 
@@ -361,7 +405,7 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 .logo-img{width:48px !important;height:48px !important;}
 .logo-cell{width:64px !important;}
 .h2{font-size:19px !important;}
-.cta{display:block !important;padding:13px 18px !important;}
+.cta{display:block !important;padding:14px 18px !important;}
 }
 @media (prefers-color-scheme: dark){
 .bg-page,.bg-card,.bg-header{background-color:#141414 !important;}
@@ -390,6 +434,8 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 .badge-ev{background-color:#2a2a2a !important;border:1px solid #60a5fa !important;color:#93c5fd !important;}
 .badge-an{background-color:#2a2a2a !important;border:1px solid #f87171 !important;color:#fca5a5 !important;}
 .box-msg{background-color:#0c2340 !important;border-color:#60a5fa !important;}
+.btn-line{color:#93c5fd !important;border-color:#60a5fa !important;}
+.box-foot{background-color:#1f1f1f !important;}
 .cta{background-color:#93c5fd !important;color:#082f49 !important;}
 .img-round{border:1px solid #2e2e2e !important;}
 .logo-box,.logo-box td,.logo-img,.logo-bg{background-color:#ffffff !important;background:#ffffff !important;background-image:linear-gradient(#ffffff,#ffffff) !important;}
@@ -413,6 +459,10 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 [data-ogsc] .chip-e-lbl,[data-ogsc] .chip-e-num,[data-ogsc] .t-event,[data-ogsb] .chip-e-lbl,[data-ogsb] .chip-e-num,[data-ogsb] .t-event{color:#93c5fd !important;}
 [data-ogsc] .chip-c,[data-ogsb] .chip-c,[data-ogsc] .badge-an,[data-ogsb] .badge-an{background-color:#2a2a2a !important;border:1px solid #f87171 !important;color:#f87171 !important;}
 [data-ogsc] .chip-c-lbl,[data-ogsc] .chip-c-num,[data-ogsb] .chip-c-lbl,[data-ogsb] .chip-c-num{color:#f87171 !important;}
+[data-ogsc] .t-body,[data-ogsb] .t-body{color:#b6c2d4 !important;}
+[data-ogsc] .t-muted,[data-ogsb] .t-muted{color:#8a97a8 !important;}
+[data-ogsc] .btn-line,[data-ogsb] .btn-line{color:#93c5fd !important;border-color:#60a5fa !important;}
+[data-ogsb] .box-foot{background-color:#1f1f1f !important;}
 [data-ogsc] .box-msg,[data-ogsb] .box-msg{background-color:#0c2340 !important;border-color:#60a5fa !important;}
 `;
 
@@ -420,10 +470,14 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 // début, quand il a changé depuis la dernière newsletter (build.js). Le bleu
 // du bandeau de la semaine, qui reste lisible en mode sombre.
 // Le verset change à chaque Cina Domnului, le dimanche (phrase choisie par
-// Claudiu le 7 déc 2026).
+// Claudiu le 7 déc 2026). Dite seulement si la semaine a bien sa Cina Domnului :
+// elle s'affichait aussi les semaines où il n'y en avait pas.
 const VERSE_INTRO = "Odată cu Cina Domnului de duminică, schimbăm versetul lunii.";
 
-function verseHtml(verse) {
+const hasSupper = (week) => week.eventGroups.some((g) => /cina domnului/i.test(g.title) && g.occurrences.some((o) => o.dayIndex === 6));
+
+function verseHtml(week) {
+    const { verse } = week;
     const text = String(verse?.text || "").trim().replace(/^[„“"«]+|[”"»]+$/g, "");
     if (!text) return "";
     const lines = text.split(/\r?\n/).map((l) => escapeHtml(l.trim())).filter(Boolean).join("<br />");
@@ -431,7 +485,7 @@ function verseHtml(verse) {
     return `<table role="presentation" class="box-verse" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background-color:${BLUE};border-radius:14px;margin-top:20px;">
 <tr><td style="padding:20px 22px;">
 <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:900;color:#bfdbfe;letter-spacing:1.5px;text-transform:uppercase;">Versetul lunii</div>
-<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#dbeafe;padding-top:8px;">${escapeHtml(VERSE_INTRO)}</div>
+${hasSupper(week) ? `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#dbeafe;padding-top:8px;">${escapeHtml(VERSE_INTRO)}</div>` : ""}
 <div style="font-family:Georgia,'Times New Roman',serif;font-size:18px;font-style:italic;line-height:1.6;color:#ffffff;padding-top:10px;">„${lines}”</div>
 ${reference ? `<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:800;color:#bfdbfe;padding-top:10px;">${escapeHtml(reference)}</div>` : ""}
 </td></tr>
@@ -441,7 +495,9 @@ ${reference ? `<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px
 /**
  * La newsletter complète d'une semaine.
  * @param week     résultat de loadWeek
- * @param options  { message, headlineKey, subject, preheader, showVerse }
+ * @param options  { message, headlineKey, subject, preheader, showVerse, image, lightImages }
+ *                 image : photo du haut choisie dans l'admin, « /images/… »
+ *                 lightImages : adresses réduites des photos lourdes (build.js)
  */
 export function renderNewsletter(week, options = {}) {
     const headline = pickHeadline(week, options.headlineKey);
@@ -449,13 +505,15 @@ export function renderNewsletter(week, options = {}) {
     const subject = String(options.subject || "").trim() || defaultSubject(week, headline);
     const preheader = String(options.preheader || "").trim() || defaultPreheader(week, headline);
     const message = paragraphs(options.message);
-    const verseBox = options.showVerse ? verseHtml(week.verse) : "";
+    const verseBox = options.showVerse ? verseHtml(week) : "";
 
     // « Luni 7 până duminică 13 decembrie », le mois en lettres (choix du 7 déc 2026).
     const sameMonth = week.monday.getUTCMonth() === week.sunday.getUTCMonth();
     const bannerRange = `Luni ${sameMonth ? week.monday.getUTCDate() : dayMonth(week.monday)} până duminică ${dayMonth(week.sunday)}`;
-    const heroImage = headline?.image || `${SITE}/images/landing_page/drone.jpg`;
-    const heroAlt = headline ? headline.title : "Biserica Bethel Dworp";
+    const light = (src) => options.lightImages?.[src] || src;
+    const chosenImage = options.image ? SITE + encodeURI(options.image) : "";
+    const heroImage = light(chosenImage || headline?.image || `${SITE}/images/landing_page/drone.jpg`);
+    const heroAlt = headline && !chosenImage ? headline.title : "Biserica Bethel Dworp";
 
     const messageBox = message.length
         ? `<table role="presentation" class="box-msg" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background-color:#eff6ff;border:1px solid #93b4ef;border-radius:12px;margin-top:18px;">
@@ -474,18 +532,19 @@ export function renderNewsletter(week, options = {}) {
     if (isSingleEvent) {
         const ev = headline;
         const headDate = ev.occurrences.length === 1
-            ? `<div class="t-accent" style="font-size:13px;font-weight:800;color:${BLUE};padding-bottom:14px;">${occurrenceLine(ev.occurrences[0])}</div>`
+            ? `<div class="t-accent" style="font-size:15px;font-weight:800;color:${BLUE};line-height:1.5;padding-bottom:12px;">${occurrenceLine(ev.occurrences[0])}</div>`
             : ev.place
                 ? `<div class="t-muted" style="font-size:13px;font-weight:700;color:#64748b;padding-bottom:12px;">${escapeHtml(ev.place)}</div>`
                 : `<div style="height:10px;line-height:10px;font-size:0;">&nbsp;</div>`;
         const desc = paragraphs(stripGreeting(ev.description));
         const eventText = desc.length ? desc : [escapeHtml("Vă așteptăm cu drag să fim împreună în Casa Domnului!")];
         headHtml = `
-<div class="h1 t-head" style="font-size:23px;font-weight:900;color:#0f172a;line-height:1.3;padding-bottom:4px;">${escapeHtml(ev.title)}</div>
+<h1 class="h1 t-head" style="margin:0;font-size:24px;font-weight:900;color:#0f172a;line-height:1.25;padding-bottom:6px;">${escapeHtml(ev.title)}</h1>
 ${headDate}
 <div class="t-head" style="font-size:16px;font-weight:800;color:#0f172a;line-height:1.4;padding-bottom:10px;">${escapeHtml(GREETING)}</div>
 ${bodyParagraphs(eventText)}
 ${week.summer ? `<div style="padding-top:12px;">${bodyParagraphs([escapeHtml("Suntem în programul de vară: ne întâlnim la seara de rugăciune de vineri și la serviciile divine de duminică. Celelalte programe din timpul săptămânii sunt anulate.")])}</div>` : ""}
+${calendarLink(week, ev)}
 ${messageBox}`;
     } else {
         const introText = [escapeHtml([
@@ -497,14 +556,14 @@ ${messageBox}`;
             introText.push(escapeHtml("Suntem în programul de vară: ne întâlnim la seara de rugăciune de vineri și la serviciile divine de duminică. Celelalte programe din timpul săptămânii sunt anulate."));
         }
         headHtml = `
-<div class="h2 t-head" style="font-size:21px;font-weight:900;color:#0f172a;line-height:1.35;padding-bottom:10px;">${escapeHtml(GREETING)}</div>
+<h1 class="h2 t-head" style="margin:0;font-size:21px;font-weight:900;color:#0f172a;line-height:1.35;padding-bottom:10px;">${escapeHtml(GREETING)}</h1>
 ${bodyParagraphs(introText)}
-${events.length >= 2 ? `<div style="padding-top:14px;">${EVENTS_BUTTON}</div>` : ""}
+${events.length >= 2 ? `<div style="padding-top:14px;">${siteButton(true)}</div>` : ""}
 ${messageBox}`;
     }
 
     const eventsSection = !isSingleEvent && events.length > 0
-        ? `\n<!-- 6. ÉVÉNEMENTS -->\n${events.map((g, i) => eventHtml(g, i === 0)).join("\n")}`
+        ? `\n<!-- 6. ÉVÉNEMENTS -->\n${events.map((g, i) => eventHtml(week, g, i === 0, light)).join("\n")}`
         : "";
 
     // Après le texte d'aperçu, des espaces invisibles empêchent Gmail et Apple
@@ -519,7 +578,7 @@ ${messageBox}`;
 <meta name="color-scheme" content="light dark" />
 <meta name="supported-color-schemes" content="light dark" />
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no" />
-<title>${escapeHtml(`Programul Săptămânii, Bethel Dworp (${capitalizeMonth(`${week.range} ${week.year}`)})`)}</title>
+<title>${escapeHtml(`Programul Săptămânii, Bethel Dworp (${`${week.range} ${week.year}`})`)}</title>
 <style>${CSS}</style>
 </head>
 <body class="bg-page" style="margin:0;padding:0;background-color:#ffffff;-webkit-text-size-adjust:100%;text-size-adjust:100%;">
@@ -574,7 +633,7 @@ ${verseBox}
 <td class="px" style="padding:20px 32px 0;font-family:Arial,Helvetica,sans-serif;">
 <div class="rule" style="border-top:1px solid ${RULE};padding-top:18px;">
 <div class="t-accent" style="font-size:11px;font-weight:900;color:${BLUE};letter-spacing:1.5px;text-transform:uppercase;">Calendar</div>
-<div class="h2 t-head" style="font-size:21px;font-weight:900;color:#0f172a;padding-top:5px;line-height:1.3;">Programul Săptămânii</div>
+<h2 class="h2 t-head" style="margin:0;font-size:21px;font-weight:900;color:#0f172a;padding-top:5px;line-height:1.3;">Programul Săptămânii</h2>
 </div>
 </td>
 </tr>
@@ -590,16 +649,15 @@ ${sequelHtml(week.nextDays)}${eventsSection}
 <!-- 7. BOUTON -->
 <tr>
 <td class="px" align="center" style="padding:24px 32px 0;font-family:Arial,Helvetica,sans-serif;">
-${EVENTS_BUTTON}
+${siteButton(events.length > 0)}
 </td>
 </tr>
 
 <!-- 8. SALUT FINAL -->
 <tr>
 <td class="px" style="padding:22px 32px 18px;font-family:Arial,Helvetica,sans-serif;">
-<div class="rule t-body" style="border-top:1px solid ${RULE};padding-top:18px;font-size:15px;line-height:1.7;color:#475569;">Vă dorim o săptămână binecuvântată și vă așteptăm cu drag la toate programele bisericii!</div>
+<div class="rule t-body" style="border-top:1px solid ${RULE};padding-top:18px;font-size:16px;line-height:1.65;color:#475569;">Vă dorim o săptămână binecuvântată și vă așteptăm cu drag la toate programele bisericii!</div>
 <div class="t-head" style="font-size:15px;font-weight:900;color:#0f172a;padding-top:14px;">Echipa Bethel Dworp</div>
-<div style="padding-top:4px;"><a class="t-accent" href="${SITE}/" style="color:${BLUE};text-decoration:none;font-weight:700;font-size:14px;">www.betheldworp.be</a></div>
 </td>
 </tr>
 </table>
@@ -607,10 +665,18 @@ ${EVENTS_BUTTON}
 <!-- 9. MENTIONS ET DÉSABONNEMENT (Brevo refuse une campagne sans {{ unsubscribe }}) -->
 <table role="presentation" class="bg-card" width="640" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:640px;background-color:#ffffff;">
 <tr>
-<td class="px" style="padding:10px 24px 20px;font-family:Arial,Helvetica,sans-serif;text-align:center;">
+<td class="box-foot px" style="background-color:#f1f5f9;padding:22px 24px 20px;font-family:Arial,Helvetica,sans-serif;text-align:center;">
+<div class="t-head" style="font-size:15px;font-weight:900;color:#0f172a;">Biserica Penticostală Bethel Dworp</div>
+<div class="t-body" style="font-size:14px;color:#475569;line-height:1.6;padding-top:4px;"><span class="no-detect">Alsembergsesteenweg 572B, 1653 Beersel</span></div>
+<div style="font-size:14px;line-height:1.6;padding:8px 0 14px;">
+<a class="t-accent" href="${escapeHtml(MAPS)}" style="display:inline-block;padding:8px 10px;color:${BLUE};text-decoration:underline;font-weight:800;">Cum ajungeți</a>
+<a class="t-accent" href="${YOUTUBE}" style="display:inline-block;padding:8px 10px;color:${BLUE};text-decoration:underline;font-weight:800;">YouTube</a>
+<a class="t-accent" href="${SITE}/" style="display:inline-block;padding:8px 10px;color:${BLUE};text-decoration:underline;font-weight:800;">Site</a>
+</div>
+<div class="t-muted" style="font-size:13px;color:#64748b;line-height:1.6;padding-bottom:8px;">Aveți o întrebare? Răspundeți direct la acest e-mail.</div>
 <div class="t-muted" style="font-size:13px;color:#64748b;line-height:1.7;">Primiți acest email deoarece faceți parte din Newsletter-ul Bisericii Bethel Dworp.</div>
 <div style="padding-top:8px;"><a class="t-muted" href="{{ unsubscribe }}" style="display:inline-block;padding:10px 16px;font-size:13px;color:#64748b;text-decoration:underline;font-family:Arial,Helvetica,sans-serif;">Dezabonare</a></div>
-<div class="t-muted" style="font-size:11px;color:#94a3b8;padding-top:8px;">© ${week.year} Bethel Dworp</div>
+<div class="t-muted" style="font-size:12px;color:#64748b;padding-top:8px;">© ${week.year} Bethel Dworp</div>
 </td>
 </tr>
 </table>
@@ -634,10 +700,11 @@ ${EVENTS_BUTTON}
         subject,
         preheader,
         contentHash,
+        heroImage,
         headlineKey: headline?.key || "none",
         // Le verset montré, gardé avec l'envoi : la semaine suivante ne le redit pas.
         verseKey: verseBox ? verseKeyOf(week.verse) : "",
         headlineOptions: week.eventGroups.map((g) => ({ key: g.key, title: g.title, hasImage: !!g.image })),
-        images: [...new Set([heroImage, ...(isSingleEvent ? [] : events.map((g) => g.image).filter(Boolean))])],
+        images: [...new Set([heroImage, ...(isSingleEvent ? [] : events.map((g) => light(g.image)).filter(Boolean))])],
     };
 }

@@ -3,9 +3,9 @@
 // Newsletter de la semaine : aperçu généré à partir du programme et des
 // événements, envoi en un appui depuis le téléphone.
 //
-// Ce qui part est toujours l'aperçu affiché : le serveur regénère le même
-// HTML à partir des mêmes données et des mêmes réglages. Le brouillon
-// (message, événement en tête, objet) est gardé dans newsletter_issues/{semaine}
+// Ce qui part est toujours l'aperçu affiché : le serveur regénère le mail et
+// refuse l'envoi si son empreinte (previewHash) n'est pas celle de l'aperçu. Le brouillon
+// (message, événement en tête, photo, objet) est gardé dans newsletter_issues/{semaine}
 // pour être retrouvé sur un autre appareil.
 
 import "./WeeklyNewsletterAdmin.css";
@@ -16,6 +16,10 @@ import { adminAuthHeaders } from "../utils/churchHelpers";
 import { addDaysUTC, defaultNewsletterWeekKey, mondayOfWeekKey, weekKeyOf } from "../../lib/weekProgram";
 
 const MONTHS = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
+
+const EMPTY_DRAFT = { message: "", headlineKey: "", subject: "", preheader: "", verse: "", image: "" };
+
+const draftRef = (weekKey) => doc(db, "newsletter_issues", weekKey);
 
 function weekFromUrl() {
     if (typeof window === "undefined") return null;
@@ -59,6 +63,8 @@ const ERRORS = {
     count_changed: "Numărul de destinatari s-a schimbat între timp. Verifică din nou și confirmă.",
     already_sending: "O trimitere pentru această săptămână este deja în curs.",
     nobody_to_send: "Toți abonații au primit deja newsletter-ul acestei săptămâni.",
+    content_changed: "Programul sau evenimentele s-au schimbat între timp. Previzualizarea a fost actualizată: verifică și confirmă din nou.",
+    send_unknown: "Brevo nu a confirmat trimiterea. Este posibil să fi plecat: verifică în Brevo la Campanii înainte de orice altă încercare.",
     brevo_failed: "Brevo a refuzat trimiterea. Nimic nu a plecat.",
     no_test_email: "Nu există o adresă pentru test.",
     unauthorized: "Sesiunea a expirat. Reconectează-te.",
@@ -78,16 +84,96 @@ function SendLine({ send, at, showNumber }) {
     if (delivery?.state === "stopped") {
         return <p className="wn-error">Trimiterea la {who} a fost oprită în Brevo. Verifică acolo campania.</p>;
     }
-    const numbers = delivery && (delivery.delivered || delivery.bounced)
-        ? ` ${delivery.delivered} ${delivery.delivered === 1 ? "livrat" : "livrate"}${delivery.bounced ? `, ${delivery.bounced} ${delivery.bounced === 1 ? "respins" : "respinse"}` : ""}.`
-        : "";
-    return <p className="wn-status"><span className="wn-dot wn-dot--done" />Trimis{at ? ` ${formatDateTime(at)}` : ""} la {who}.{numbers}</p>;
+    if (!delivery) {
+        // Une liste d'envoi existe, mais Brevo ne dit pas ce qu'est devenue la campagne.
+        return <p className="wn-warn">Trimitere pregătită pentru {who}{at ? `, ${formatDateTime(at)}` : ""}, fără confirmare de la Brevo. Verifică acolo la Campanii.</p>;
+    }
+    return (
+        <>
+            <p className="wn-status"><span className="wn-dot wn-dot--done" />Trimis{at ? ` ${formatDateTime(at)}` : ""} la {who}.</p>
+            {delivery.delivered > 0 && <Results delivery={delivery} />}
+        </>
+    );
+}
+
+function Results({ delivery }) {
+    const { delivered, bounced, opened, clicked, unsubscribed } = delivery;
+    const percent = (n) => `${Math.round((n / delivered) * 100)}%`;
+    const tiles = [
+        ["Livrate", delivered, bounced ? `${bounced} ${bounced === 1 ? "respins" : "respinse"}` : "niciunul respins"],
+        ["Deschise", opened, percent(opened)],
+        ["Au dat clic", clicked, percent(clicked)],
+        ["Dezabonați", unsubscribed, ""],
+    ];
+    return (
+        <>
+            <dl className="wn-results">
+                {tiles.map(([label, value, detail]) => (
+                    <div key={label} className="wn-result">
+                        <dt>{label}</dt>
+                        <dd>{value}{detail && <span>{detail}</span>}</dd>
+                    </div>
+                ))}
+            </dl>
+            <p className="wn-hint">Deschiderile sunt o estimare: unele telefoane deschid emailul singure, altele ascund deschiderea.</p>
+        </>
+    );
+}
+
+// La photo du haut. Automatique : celle de l'événement principal, ou l'église
+// vue du ciel quand la semaine n'a pas d'événement.
+function HeroPicker({ value, onChange }) {
+    const [open, setOpen] = useState(false);
+    const [images, setImages] = useState(null);
+
+    const toggle = async () => {
+        setOpen((v) => !v);
+        if (images) return;
+        try {
+            const res = await fetch("/api/list-event-images");
+            const list = await res.json();
+            setImages(Array.isArray(list) ? list : []);
+        } catch {
+            setImages([]);
+        }
+    };
+
+    return (
+        <div className="wn-label">
+            Fotografia de sus
+            <div className="wn-photoBar">
+                <span>{value ? "Aleasă de tine" : "Automată"}</span>
+                {value && <button type="button" className="wn-link" onClick={() => onChange("")}>Revino la automată</button>}
+                <button type="button" className="wn-link" aria-expanded={open} onClick={toggle}>{open ? "Închide" : "Alege alta"}</button>
+            </div>
+            {open && (
+                <div className="wn-photos">
+                    {!images && <span className="wn-muted">Se încarcă…</span>}
+                    {images?.length === 0 && <span className="wn-muted">Nicio imagine disponibilă.</span>}
+                    {images?.map((name) => {
+                        const path = `/images/events/${name}`;
+                        return (
+                            <button key={name} type="button" className={`wn-photo${value === path ? " is-on" : ""}`} aria-pressed={value === path} aria-label={name.replace(/\.\w+$/, "")} onClick={() => onChange(path)}>
+                                {/* Vignette de 256 px : les originaux pèsent jusqu'à 3,5 Mo. */}
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={`/_next/image?url=${encodeURIComponent(path)}&w=256&q=75`} alt="" loading="lazy" />
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
 }
 
 export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
     const [weekKey, setWeekKey] = useState(() => weekFromUrl() || defaultNewsletterWeekKey());
-    const [draft, setDraft] = useState({ message: "", headlineKey: "", subject: "", preheader: "", verse: "" });
-    const [draftLoaded, setDraftLoaded] = useState(false);
+    const [draft, setDraft] = useState(EMPTY_DRAFT);
+    // Semaine dont le brouillon est chargé : tant que ce n'est pas celle qui est
+    // affichée, rien n'est généré, enregistré ni envoyé.
+    const [draftWeek, setDraftWeek] = useState("");
+    const draftLoaded = draftWeek === weekKey;
+    const [saveState, setSaveState] = useState("");
     const [preview, setPreview] = useState(null);
     const [previewError, setPreviewError] = useState("");
     const [loadingPreview, setLoadingPreview] = useState(true);
@@ -121,8 +207,7 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
     // ── Brouillon de la semaine ──
     useEffect(() => {
         let alive = true;
-        setDraftLoaded(false);
-        getDoc(doc(db, "newsletter_issues", weekKey))
+        getDoc(draftRef(weekKey))
             .then((snap) => {
                 if (!alive) return;
                 const d = snap.exists() ? snap.data() : {};
@@ -132,31 +217,55 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                     subject: d.subject || "",
                     preheader: d.preheader || "",
                     verse: d.verse || "",
+                    image: d.image || "",
                 });
+                setSaveState("");
             })
             .catch((e) => {
                 console.error("newsletter_issues read failed:", e);
-                if (alive) setDraft({ message: "", headlineKey: "", subject: "", preheader: "", verse: "" });
+                if (!alive) return;
+                setDraft(EMPTY_DRAFT);
+                // Ne pas écraser un brouillon qu'on n'a pas pu lire.
+                setSaveState("unreadable");
             })
-            .finally(() => alive && setDraftLoaded(true));
+            .finally(() => alive && setDraftWeek(weekKey));
         return () => { alive = false; };
     }, [weekKey]);
 
+    // Enregistré après une courte pause, ou tout de suite si l'on change de
+    // semaine ou d'écran : la dernière phrase tapée n'est jamais perdue.
+    const pendingSave = useRef(null);
     const saveTimer = useRef(null);
+    const flushDraft = useCallback(async () => {
+        clearTimeout(saveTimer.current);
+        const pending = pendingSave.current;
+        if (!pending) return;
+        pendingSave.current = null;
+        try {
+            await setDoc(draftRef(pending.weekKey), { ...pending.draft, weekKey: pending.weekKey, updatedAt: serverTimestamp() }, { merge: true });
+            if (!pendingSave.current) setSaveState("saved");
+        } catch (e) {
+            console.error("draft save failed:", e);
+            setSaveState("error");
+        }
+    }, []);
     const updateDraft = (field, value) => {
-        setDraft((prev) => {
-            const next = { ...prev, [field]: value };
-            clearTimeout(saveTimer.current);
-            saveTimer.current = setTimeout(() => {
-                setDoc(doc(db, "newsletter_issues", weekKey), { ...next, weekKey, updatedAt: serverTimestamp() }, { merge: true })
-                    .catch((e) => console.error("draft save failed:", e));
-            }, 700);
-            return next;
-        });
+        if (!draftLoaded) return;
+        const next = { ...draft, [field]: value };
+        setDraft(next);
+        if (saveState === "unreadable") return;
+        pendingSave.current = { weekKey, draft: next };
+        setSaveState("saving");
+        clearTimeout(saveTimer.current);
+        saveTimer.current = setTimeout(flushDraft, 700);
     };
-    useEffect(() => () => clearTimeout(saveTimer.current), []);
+    useEffect(() => () => { flushDraft(); }, [weekKey, flushDraft]);
 
     const options = useMemo(() => ({ week: weekKey, ...draft }), [weekKey, draft]);
+    const [previewOptions, setPreviewOptions] = useState(null);
+    const [previewRun, setPreviewRun] = useState(0);
+    // L'aperçu affiché correspond exactement à la semaine et aux réglages.
+    const previewReady = draftLoaded && !!preview && previewOptions === options && !previewError;
 
     // ── Aperçu (regénéré après chaque modification) ──
     const previewSeq = useRef(0);
@@ -173,6 +282,7 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                     return;
                 }
                 setPreview(data);
+                setPreviewOptions(options);
                 setPreviewError("");
             } catch {
                 if (seq === previewSeq.current) setPreviewError("Eroare de rețea.");
@@ -181,7 +291,7 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
             }
         }, 500);
         return () => clearTimeout(timer);
-    }, [options, draftLoaded]);
+    }, [options, draftLoaded, previewRun]);
 
     // ── Destinataires et envois déjà faits ──
     const loadStatus = useCallback(async () => {
@@ -222,10 +332,20 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
         }
     };
 
+    const toastTimer = useRef(null);
     const showToast = (kind, text) => {
         setToast({ kind, text });
-        setTimeout(() => setToast(null), 6000);
+        clearTimeout(toastTimer.current);
+        toastTimer.current = setTimeout(() => setToast(null), 9000);
     };
+    useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+    useEffect(() => {
+        if (!confirm) return;
+        const onKey = (e) => { if (e.key === "Escape" && busy !== "send") setConfirm(false); };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [confirm, busy]);
 
     const sendTest = async () => {
         if (busy) return;
@@ -242,7 +362,7 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
     };
 
     const openConfirm = async () => {
-        if (busy) return;
+        if (busy || !previewReady) return;
         setBusy("check");
         const fresh = await loadStatus();
         setBusy("");
@@ -250,16 +370,18 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
     };
 
     const sendNow = async () => {
-        if (busy || !status) return;
+        if (busy || !status || !previewReady) return;
         setBusy("send");
         try {
             const { ok, data } = await postJson("/api/newsletter/weekly/send", {
                 ...options,
                 confirm: true,
                 expectedCount: status.recipients,
+                expectedHash: preview.previewHash,
             });
             setConfirm(false);
-            if (ok) showToast("ok", `Predat lui Brevo pentru ${plural(data.count, "abonat", "abonați")}. Trimiterea poate dura un sfert de oră.`);
+            if (data.error === "content_changed") setPreviewRun((n) => n + 1);
+            if (ok) showToast("ok", `Predat lui Brevo pentru ${plural(data.count, "abonat", "abonați")}. Trimiterea poate dura un sfert de oră.${data.failed?.length ? ` Neadăugați de Brevo: ${data.failed.join(", ")}.` : ""}`);
             else showToast("error", ERRORS[data.error] || `Nimic nu a plecat (${data.error}).`);
         } catch {
             showToast("error", "Eroare de rețea. Verifică starea înainte de a reîncerca.");
@@ -304,8 +426,16 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                 ? `Trimite celor ${recipients} noi`
                 : "Trimite newsletter-ul";
 
+    const saveLabel = {
+        saving: "Se salvează…",
+        saved: "Salvat",
+        error: "Nesalvat. Verifică conexiunea și modifică din nou.",
+        unreadable: "Ciorna nu a putut fi citită, modificările nu se salvează. Reîncarcă pagina.",
+    }[saveState];
+
     return (
         <div className="wn-page">
+            <div className="wn-side">
             <header className="wn-head">
                 <h2 className="wn-title">Newsletter săptămânal</h2>
                 <div className="wn-week">
@@ -376,7 +506,11 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
             )}
 
             {/* ── Réglages ── */}
-            <section className="wn-card wn-fields">
+            <section className="wn-card wn-fields" aria-busy={!draftLoaded}>
+                <div className="wn-fieldsHead">
+                    <h3 className="wn-subtitle">Conținut</h3>
+                    {saveLabel && <span className={`wn-save wn-save--${saveState}`} role="status">{saveLabel}</span>}
+                </div>
                 {preview?.headlineOptions?.length > 0 && (
                     <label className="wn-label">
                         Evenimentul principal
@@ -388,6 +522,7 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                         </select>
                     </label>
                 )}
+                <HeroPicker value={draft.image} onChange={(v) => updateDraft("image", v)} />
                 <label className="wn-label">
                     Versetul lunii
                     <select className="wn-input" value={draft.verse || "auto"} onChange={(e) => updateDraft("verse", e.target.value === "auto" ? "" : e.target.value)}>
@@ -407,7 +542,7 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                     />
                 </label>
                 <label className="wn-label">
-                    Subiect
+                    Subiect <span className="wn-optional">primele 40 de caractere se văd pe orice telefon</span>
                     <input
                         className="wn-input"
                         value={draft.subject}
@@ -425,6 +560,7 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                     />
                 </label>
             </section>
+            </div>
 
             {/* ── Aperçu ── */}
             <section className="wn-previewWrap">
@@ -440,7 +576,7 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                     </div>
                 </div>
                 {preview && (
-                    <div className="wn-inbox">
+                    <div className="wn-inbox" aria-label="Cum apare în lista de emailuri">
                         <div className="wn-inboxFrom">Bethel Dworp</div>
                         <div className="wn-inboxSubject">{preview.subject}</div>
                         <div className="wn-inboxPre">{preview.preheader}</div>
@@ -464,11 +600,12 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
 
             {/* ── Actions, toujours à portée de pouce ── */}
             <div className="wn-actions">
-                <button type="button" className="wn-btn wn-btn--ghost" onClick={sendTest} disabled={!!busy || !preview}>
+                {status?.testEmail && <p className="wn-actionsNote">Testul merge doar la {status.testEmail}</p>}
+                <button type="button" className="wn-btn wn-btn--ghost" onClick={sendTest} disabled={!!busy || !previewReady}>
                     {busy === "test" ? "Se trimite…" : "Trimite test"}
                 </button>
-                <button type="button" className="wn-btn wn-btn--primary" onClick={openConfirm} disabled={!!busy || !preview || !status || recipients === 0}>
-                    {busy === "check" ? "Se verifică…" : sendLabel}
+                <button type="button" className="wn-btn wn-btn--primary" onClick={openConfirm} disabled={!!busy || !previewReady || !status || recipients === 0}>
+                    {busy === "check" ? "Se verifică…" : !previewReady && !previewError ? "Se pregătește…" : sendLabel}
                 </button>
             </div>
 
@@ -511,7 +648,7 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                             <p className="wn-muted">Trimiterea pleacă imediat prin Brevo și nu poate fi anulată.</p>
                         </div>
                         <div className="adminModalFooter">
-                            <button type="button" className="adminModalBtn adminModalBtn--cancel" onClick={() => setConfirm(false)} disabled={busy === "send"}>Anulează</button>
+                            <button type="button" autoFocus className="adminModalBtn adminModalBtn--cancel" onClick={() => setConfirm(false)} disabled={busy === "send"}>Anulează</button>
                             <button type="button" className="adminModalBtn adminModalBtn--primary" onClick={sendNow} disabled={busy === "send"}>
                                 {busy === "send" ? "Se trimite…" : isLate ? `Trimite la cei ${status.recipients} noi` : `Trimite la ${status.recipients}`}
                             </button>

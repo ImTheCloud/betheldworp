@@ -11,6 +11,27 @@
     color: #0a2a43;
 }
 
+.wn-side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+/* Sur ordinateur : les réglages à gauche, l'aperçu à droite, vus ensemble. */
+@media (min-width: 1200px) {
+    .wn-page {
+        display: grid;
+        grid-template-columns: minmax(340px, 1fr) minmax(420px, 1.15fr);
+        align-items: start;
+        max-width: 1160px;
+    }
+
+    .wn-actions {
+        grid-column: 1 / -1;
+    }
+}
+
 .wn-head,
 .wn-card,
 .wn-previewWrap {
@@ -97,8 +118,8 @@
     margin: 0;
 }
 
-.wn-card > * + * {
-    margin-top: 8px;
+.wn-card:not(.wn-fields) > * + * {
+    margin-top: 10px;
 }
 
 .wn-status {
@@ -270,11 +291,13 @@
 }
 
 .wn-inboxFrom { font-weight: 800; font-size: 14px; }
-.wn-inboxSubject { font-weight: 700; font-size: 14px; margin-top: 2px; overflow-wrap: anywhere; }
+/* Coupé sur une ligne, comme dans la liste d'un téléphone. */
+.wn-inboxSubject { font-weight: 700; font-size: 14px; margin-top: 2px; max-width: 330px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wn-inboxPre {
     font-size: 13px;
     color: rgba(10, 42, 67, 0.6);
     margin-top: 2px;
+    max-width: 330px;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -324,6 +347,95 @@
 
 @keyframes wn-spin { to { transform: rotate(360deg); } }
 
+.wn-subtitle {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.wn-fieldsHead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.wn-save {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(10, 42, 67, 0.65);
+    text-align: right;
+}
+
+.wn-save--error,
+.wn-save--unreadable { color: #b91c1c; }
+
+.wn-hint {
+    font-size: 13px;
+    line-height: 1.45;
+    color: rgba(10, 42, 67, 0.65);
+}
+
+.wn-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 8px;
+    margin-bottom: 0;
+}
+
+.wn-result {
+    background: #f1f5f9;
+    border-radius: 12px;
+    padding: 10px 12px;
+}
+
+.wn-result dt { font-size: 13px; font-weight: 600; color: rgba(10, 42, 67, 0.7); }
+.wn-result dd { margin: 2px 0 0; font-size: 22px; font-weight: 800; line-height: 1.2; }
+.wn-result dd span { display: block; font-size: 13px; font-weight: 600; color: rgba(10, 42, 67, 0.7); }
+
+.wn-photoBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.wn-photoBar .wn-link { min-height: 40px; }
+
+.wn-photos {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px 4px 10px;
+    font-weight: 500;
+}
+
+.wn-photo {
+    flex: 0 0 auto;
+    width: 120px;
+    height: 76px;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #e2e8f0;
+    cursor: pointer;
+}
+
+.wn-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wn-photo.is-on { outline: 3px solid #0f4c8a; outline-offset: 1px; }
+
+.wn-actionsNote {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 13px;
+    color: rgba(10, 42, 67, 0.65);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
 .wn-actions {
     position: sticky;
     bottom: 0;
@@ -368,7 +480,7 @@
 .wn-toast {
     position: fixed;
     left: 50%;
-    bottom: 96px;
+    bottom: 128px;
     transform: translateX(-50%);
     width: min(92vw, 520px);
     box-sizing: border-box;

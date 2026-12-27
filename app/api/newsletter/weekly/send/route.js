@@ -20,6 +20,13 @@ export async function POST(request) {
         const built = await buildNewsletter(payload, { token: admin.token });
         if (built.error) return NextResponse.json({ error: built.error }, { status: 400 });
 
+        // Ce qui part est l'aperçu que l'admin a sous les yeux, au caractère près.
+        // Un événement modifié entre-temps, ou un aperçu pas encore rafraîchi :
+        // rien ne part, l'admin relit la nouvelle version.
+        if (payload?.expectedHash !== built.previewHash) {
+            return NextResponse.json({ ok: false, error: "content_changed" }, { status: 409 });
+        }
+
         const result = await sendWeek({
             weekKey: built.weekKey,
             token: admin.token,

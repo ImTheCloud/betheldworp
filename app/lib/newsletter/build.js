@@ -2,10 +2,11 @@
 // Partagé par les routes aperçu, test et envoi : l'e-mail envoyé est
 // exactement celui que l'admin a vu dans l'aperçu.
 
-import { loadWeek } from "./weekData";
+import crypto from "node:crypto";
+import { dayMonth, loadWeek, SITE } from "./weekData";
 import { renderNewsletter, verseKeyOf } from "./render";
 import { listDocuments } from "../firestoreRest";
-import { addDaysUTC, defaultNewsletterWeekKey, mondayOfWeekKey } from "../weekProgram";
+import { addDaysUTC, defaultNewsletterWeekKey, isoDateOf, mondayOfWeekKey } from "../weekProgram";
 
 const MAX_MESSAGE = 4000;
 
@@ -19,6 +20,7 @@ export function parseOptions(payload) {
             headlineKey: String(payload?.headlineKey || "").slice(0, 200),
             subject: String(payload?.subject || "").replace(/[\r\n]+/g, " ").slice(0, 200),
             preheader: String(payload?.preheader || "").replace(/[\r\n]+/g, " ").slice(0, 300),
+            image: /^\/images\/[^?#\\]+\.(jpe?g|png|webp)$/i.test(payload?.image || "") && !payload.image.includes("..") ? payload.image : "",
             verse: ["show", "hide"].includes(payload?.verse) ? payload.verse : "auto",
         },
     };
@@ -33,8 +35,33 @@ export async function buildNewsletter(payload, { token } = {}) {
     const week = await loadWeek(parsed.weekKey);
     const { verse } = parsed.options;
     const showVerse = verse === "show" || (verse === "auto" && !(await verseAlreadySent(parsed.weekKey, verseKeyOf(week.verse), token)));
-    const rendered = renderNewsletter(week, { ...parsed.options, showVerse });
-    return { weekKey: parsed.weekKey, week, rendered };
+    const images = [parsed.options.image && SITE + encodeURI(parsed.options.image), ...week.eventGroups.map((g) => g.image)].filter(Boolean);
+    const rendered = renderNewsletter(week, { ...parsed.options, showVerse, lightImages: await lightImages(images) });
+    const previewHash = crypto.createHash("sha256")
+        .update(JSON.stringify([rendered.subject, rendered.preheader, rendered.html]))
+        .digest("hex");
+    return { weekKey: parsed.weekKey, week, rendered, previewHash };
+}
+
+/**
+ * Les photos lourdes du site (jusqu'à 3,5 Mo) sont remplacées par leur version
+ * réduite, celle que le site sert déjà à ses visiteurs : 1200 px, assez pour
+ * un écran de téléphone. Les autres gardent leur adresse directe.
+ * @returns {Promise<Record<string, string>>} adresse d'origine → adresse légère
+ */
+async function lightImages(images) {
+    const pairs = await Promise.all([...new Set(images)].filter((src) => src.startsWith(`${SITE}/`)).map(async (src) => {
+        try {
+            const res = await fetch(src, { method: "HEAD", cache: "no-store" });
+            if (!res.ok || Number(res.headers.get("content-length") || 0) <= HEAVY_IMAGE) return null;
+            const light = `${SITE}/_next/image?url=${encodeURIComponent(decodeURI(src.slice(SITE.length)))}&w=1200&q=75`;
+            const check = await fetch(light, { method: "HEAD", cache: "no-store" });
+            return check.ok ? [src, light] : null;
+        } catch {
+            return null;
+        }
+    }));
+    return Object.fromEntries(pairs.filter(Boolean));
 }
 
 /**
@@ -58,23 +85,36 @@ async function verseAlreadySent(weekKey, key, token) {
 
 // Une image de plusieurs mégaoctets se charge mal sur un téléphone en 4G et
 // alourdit le message au point que certains clients la masquent.
+const imageName = (src) => decodeURIComponent(src).split("&w=")[0].split("/").pop();
+
 const HEAVY_IMAGE = 600 * 1024;
+
+// Jours fériés à date fixe où le programme change presque toujours. Un oubli
+// annoncerait une répétition de chorale le jour de Noël.
+const HOLIDAYS = { "01-01": "Anul Nou", "12-24": "Ajunul Crăciunului", "12-25": "Crăciunul", "12-26": "a doua zi de Crăciun", "12-31": "ultima zi a anului" };
 
 export async function collectWarnings(week, rendered) {
     const warnings = [];
+    week.days.forEach((day) => {
+        const holiday = HOLIDAYS[isoDateOf(day.date).slice(5)];
+        const usual = day.rows.filter((r) => r.status === "normal");
+        if (holiday && usual.length && usual.length === day.rows.length) {
+            warnings.push(`${day.name}, ${dayMonth(day.date)}: este ${holiday}, dar programul apare ca de obicei (${usual.map((r) => r.title).join(", ")}). Verifică dacă rămâne așa.`);
+        }
+    });
     await Promise.all(rendered.images.map(async (src) => {
         try {
             const res = await fetch(src, { method: "HEAD", cache: "no-store" });
             if (!res.ok) {
-                warnings.push(`Imaginea nu se încarcă (${res.status}): ${decodeURI(src)}`);
+                warnings.push(`Imaginea nu se încarcă (${res.status}): ${imageName(src)}`);
                 return;
             }
             const size = Number(res.headers.get("content-length") || 0);
             if (size > HEAVY_IMAGE) {
-                warnings.push(`Imagine grea (${(size / 1024 / 1024).toFixed(1)} MB), se va încărca greu pe telefon: ${decodeURI(src.split("/").pop())}`);
+                warnings.push(`Imagine grea (${(size / 1024 / 1024).toFixed(1)} MB), se va încărca greu pe telefon: ${imageName(src)}`);
             }
         } catch {
-            warnings.push(`Imaginea nu a putut fi verificată: ${decodeURI(src)}`);
+            warnings.push(`Imaginea nu a putut fi verificată: ${imageName(src)}`);
         }
     }));
     week.eventGroups.forEach((g) => {
