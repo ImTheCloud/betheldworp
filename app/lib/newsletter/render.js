@@ -115,16 +115,15 @@ const BADGES = {
 // Couleurs par nature de changement, en clair puis en mode sombre. Les textes
 // clairs sont assez foncés pour que Gmail, qui inverse lui-même les couleurs sans
 // lire nos règles, les éclaircisse : l'ancien rouge y restait presque illisible.
-// Boîtes blanches en clair : sur le gris, les couleurs paraissaient sales ; une
-// boîte teintée deviendrait un aplat foncé dans Gmail en sombre (27 déc 2026).
+// Boîtes teintées en clair (choix du 27 déc 2026) : sur le gris uni, les couleurs
+// paraissaient sales. Teintes peu saturées, car Gmail en sombre les fonce.
 const KINDS = {
-    n: { text: "#0f172a", border: "#d5dce5", darkText: "#f1f5f9", darkBorder: "#3e3e3e" }, // programme habituel
-    s: { text: "#15803d", border: "#7fc498", darkText: "#7fcf9c", darkBorder: "#47795a" }, // vert : programme ajouté
-    e: { text: "#1d5fae", border: "#86b0de", darkText: "#93c5fd", darkBorder: "#48698f" }, // bleu : événement, invité, annonce
-    m: { text: "#b45309", border: "#e6b066", darkText: "#e5bd6a", darkBorder: "#85703f" }, // jaune : déplacé ou modifié
-    c: { text: "#c62222", border: "#e99191", darkText: "#f1908a", darkBorder: "#8f5450" }, // rouge : annulé (y compris le jour de départ d'un déplacement)
+    n: { text: "#0f172a", border: "#d5dce5", bg: "#f1f4f8", darkText: "#f1f5f9", darkBorder: "#3e3e3e" }, // programme habituel
+    s: { text: "#15803d", border: "#a3d3b4", bg: "#e9f4ed", darkText: "#7fcf9c", darkBorder: "#47795a" }, // vert : programme ajouté
+    e: { text: "#1d5fae", border: "#a6c4e6", bg: "#e9f0f8", darkText: "#93c5fd", darkBorder: "#48698f" }, // bleu : événement, invité, annonce
+    m: { text: "#b45309", border: "#e8c48f", bg: "#faf1e3", darkText: "#e5bd6a", darkBorder: "#85703f" }, // jaune : déplacé ou modifié
+    c: { text: "#c62222", border: "#ecabab", bg: "#faebeb", darkText: "#f1908a", darkBorder: "#8f5450" }, // rouge : annulé (y compris le jour de départ d'un déplacement)
 };
-const BOX_BG = "#ffffff";
 const BOX_BG_DARK = "#232323";
 
 // Les mêmes règles sombres, pour les messageries à prefers-color-scheme et pour Outlook.
@@ -148,7 +147,7 @@ function badge(status) {
     if (!BADGES[status]) return "";
     const kind = chipKind(status);
     const c = KINDS[kind];
-    return `<span class="box-${kind} k-${kind}" style="display:inline-block;padding:2px 7px;border-radius:5px;background-color:${BOX_BG};border:1px solid ${c.border};color:${c.text};font-size:10px;font-weight:700;letter-spacing:0.5px;line-height:1.4;vertical-align:1px;white-space:nowrap;">${BADGES[status]}</span>`;
+    return `<span class="box-${kind} k-${kind}" style="display:inline-block;padding:2px 7px;border-radius:5px;background-color:${c.bg};border:1px solid ${c.border};color:${c.text};font-size:10px;font-weight:700;letter-spacing:0.5px;line-height:1.4;vertical-align:1px;white-space:nowrap;">${BADGES[status]}</span>`;
 }
 
 // Toujours la même taille, avec ou sans note (choix du 23 nov 2026). Le jour en
@@ -156,7 +155,7 @@ function badge(status) {
 function dayChip(kind, dayName, dateUTC) {
     const c = KINDS[kind];
     const normal = kind === "n";
-    return `<div class="box-${kind}" style="width:68px;background-color:${BOX_BG};border:1px solid ${c.border};border-radius:8px;padding:7px 0 6px;text-align:center;">
+    return `<div class="box-${kind}" style="width:68px;background-color:${c.bg};border:1px solid ${c.border};border-radius:8px;padding:7px 0 6px;text-align:center;">
 <div class="${normal ? "t-muted" : `k-${kind}`}" style="font-size:11px;font-weight:700;color:${normal ? "#64748b" : c.text};line-height:1.2;white-space:nowrap;">${escapeHtml(dayName.toUpperCase())}</div>
 <div class="k-${kind}" style="font-size:21px;font-weight:700;color:${c.text};line-height:1.2;padding-top:1px;">${dateUTC.getUTCDate()}</div>
 </div>`;
