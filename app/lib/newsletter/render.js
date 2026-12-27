@@ -101,7 +101,7 @@ function stripGreeting(text) {
 //   Anulat           annulé
 //   Mutat            remplace l'activité habituelle à la même heure, venu d'un autre jour
 //   Modificat        activité changée sur place, à la même heure
-//   Oră modificată   heure changée ; l'horaire habituel est rappelé dessous
+//   Oră modificată   heure changée
 //   Program special  programme en plus du programme habituel (« Adăugat » seul
 //                    ne disait pas ce qui était ajouté, choix du 22 nov 2026)
 //   Anunț            événement, invité ou annonce (ex. la chorale partie à Graz)
@@ -139,7 +139,7 @@ const calendarDarkCss = (scope) => {
 
 /** Le mot du changement ; une heure changée le dit clairement. */
 function statusWord(row) {
-    return row.usualTimes?.length ? "Oră modificată" : STATUS_WORDS[row.status] || "";
+    return row.timeChanged ? "Oră modificată" : STATUS_WORDS[row.status] || "";
 }
 
 function chipKind(status) {
@@ -170,12 +170,9 @@ function programHtml(row, first) {
         ? `<div class="t-time" style="font-size:15px;color:#333333;line-height:1.45;padding-top:2px;">${times}${times && word ? "&nbsp;&nbsp; " : ""}${word}</div>`
         : "";
     const noteText = row.noteIsProgram ? `${PROGRAM_LABEL}${row.program}` : row.note;
-    const note = [
-        noteText ? escapeHtml(noteText) : "",
-        row.usualTimes?.length ? `Ora obișnuită: <span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${timesHtml(row.usualTimes)}</span>` : "",
-    ].filter(Boolean)
-        .map((x) => `<div class="t-muted" style="font-size:13px;color:#555555;padding-top:2px;line-height:1.45;">${x}</div>`)
-        .join("");
+    const note = noteText
+        ? `<div class="t-muted" style="font-size:13px;color:#555555;padding-top:2px;line-height:1.45;">${escapeHtml(noteText)}</div>`
+        : "";
 
     return `<div style="${first ? "" : "padding-top:14px;"}">${title}${time}${note}</div>`;
 }
