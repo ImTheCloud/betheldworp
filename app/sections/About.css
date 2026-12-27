@@ -1,140 +1,113 @@
 .about-section {
-    position: relative;
-    padding: 55px 24px 70px;
     display: flex;
     justify-content: center;
+    padding: 55px 24px 70px;
     background: #ffffff;
-    overflow: hidden;
-}
-
-.about-section::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 600px;
-    height: 600px;
-    background: radial-gradient(circle, rgba(10, 42, 67, 0.03) 0%, transparent 70%);
-    pointer-events: none;
 }
 
 .about-content {
     width: 100%;
     max-width: 1100px;
-    position: relative;
 }
 
-.about-header {
-    text-align: center;
-    margin-bottom: 38px;
-}
-
-.about-section-title {
-    font-size: clamp(34px, 4.8vw, 56px);
+.about-title {
+    margin: 0 0 32px;
+    font-size: clamp(30px, 5vw, 52px);
     font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    text-align: center;
     color: #0a2a43;
-    letter-spacing: -0.02em;
-    margin: 0;
-    line-height: 1.06;
 }
 
 .about-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
+    gap: 24px;
 }
 
+/* Les mêmes cadres que le programme de la semaine. */
 .about-card {
-    border-radius: 24px;
-    border: 1px solid rgba(10, 42, 67, 0.1);
-    background: linear-gradient(180deg, rgba(10, 42, 67, 0.03) 0%, rgba(10, 42, 67, 0.01) 100%);
-    padding: 24px 24px 22px;
-}
-
-.about-card--vision {
-    background: linear-gradient(160deg, rgba(22, 70, 120, 0.09) 0%, rgba(22, 70, 120, 0.02) 100%);
-}
-
-.about-card-title {
-    margin: 0 0 14px;
-    font-size: clamp(24px, 2.4vw, 33px);
-    font-weight: 900;
-    letter-spacing: -0.01em;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid #d9dfe7;
+    border-radius: 12px;
+    background: #ffffff;
+    overflow: hidden;
     color: #0a2a43;
-    line-height: 1.1;
+}
+
+.about-cardHead {
+    margin: 0;
+    padding: 12px 24px;
+    background: #f1f4f8;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.4;
+}
+
+.about-cardBody {
+    padding: 20px 24px 22px;
 }
 
 .about-paragraph {
-    font-size: clamp(15px, 1.25vw, 17px);
-    line-height: 1.8;
-    color: #1a2332;
-    margin: 0 0 20px;
-    font-weight: 500;
+    margin: 0;
+    font-size: 15.5px;
+    line-height: 1.65;
+    color: #33475a;
 }
 
-.about-paragraph--intro {
-    margin-bottom: 4px;
+.about-pointsIntro {
+    margin: 18px 0 10px;
+    font-size: 15.5px;
+    line-height: 1.45;
+    color: #33475a;
 }
 
-.about-list {
-    margin: 2px 0 0 0;
-    padding-left: 20px;
-    display: grid;
-    gap: 8px;
+.about-card .dots-item:not(:last-child) {
+    padding-bottom: 10px;
 }
 
-.about-list li {
-    font-size: clamp(15px, 1.2vw, 17px);
-    line-height: 1.7;
-    color: #1a2332;
+/* Collé en bas : les deux conclusions restent à la même hauteur. */
+.about-cardFoot {
+    margin: auto 0 0;
+    padding: 16px 24px 18px;
+    border-top: 1px solid #e3e8ed;
+    font-size: 15.5px;
     font-weight: 600;
-    margin-bottom: 4px;
+    line-height: 1.55;
 }
 
-.about-goal {
-    margin-top: 10px;
-    font-size: clamp(15px, 1.2vw, 17px);
-    line-height: 1.7;
-    color: #0a2a43;
-    font-weight: 600;
+.about-cardFoot strong {
+    font-weight: 800;
 }
 
-.about-goal-label {
-    font-weight: 900;
-}
-
-@media (max-width: 900px) {
+@media (max-width: 899px) {
     .about-section {
-        padding: 46px 20px 52px;
+        padding: 42px 14px 46px;
+    }
+
+    .about-title {
+        margin-bottom: 22px;
     }
 
     .about-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 14px;
+        max-width: 640px;
+        margin: 0 auto;
     }
 
-    .about-card {
-        padding: 20px 20px 18px;
-        border-radius: 20px;
-    }
-}
-
-@media (max-width: 600px) {
-    .about-section {
-        padding: 38px 16px 42px;
+    .about-cardHead {
+        padding-inline: 16px;
     }
 
-    .about-card {
-        padding: 18px 16px 16px;
-        border-radius: 18px;
+    .about-cardBody {
+        padding: 16px;
     }
 
-    .about-list {
-        padding-left: 18px;
-    }
-
-    .about-card-title {
-        margin-bottom: 12px;
+    .about-cardFoot {
+        padding: 14px 16px;
     }
 }

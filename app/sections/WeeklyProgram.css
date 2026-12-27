@@ -453,262 +453,237 @@
     }
 }
 
-.faq-header {
-    text-align: center;
-    margin-top: 60px;
-    margin-bottom: 40px;
-}
-
-.faq-title {
-    font-size: clamp(32px, 4.5vw, 54px);
+/* ── La semaine type ── */
+.guide-title {
+    margin: 64px 0 28px;
+    font-size: clamp(30px, 5vw, 52px);
     font-weight: 900;
-    color: #0a2a43;
-    letter-spacing: -0.02em;
     line-height: 1.1;
-    margin: 0 0 16px 0;
+    letter-spacing: -0.025em;
+    text-align: center;
+    text-wrap: balance;
+    color: #0a2a43;
 }
 
-.faq-list-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    border-radius: 20px;
-    overflow: hidden;
-    border: 1px solid rgba(10, 42, 67, 0.15);
-    background: linear-gradient(180deg, rgba(10, 42, 67, 0.03) 0%, rgba(10, 42, 67, 0.01) 100%);
+.guide {
+    color: #0a2a43;
 }
 
-.faq-item {
-    border-bottom: 1px solid rgba(10, 42, 67, 0.15);
-    transition: background 0.2s ease;
-}
-
-.faq-item:last-child {
-    border-bottom: none;
-}
-
-.faq-item--open {
-    background: #fafcff;
-}
-
-.faq-question {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 22px 28px;
-    background: none;
-    border: none;
+.guide-day,
+.guide-listItem {
+    border: 0;
+    font: inherit;
+    color: inherit;
     cursor: pointer;
-    text-align: left;
-    transition: background 0.15s ease;
 }
 
-@media (hover: hover) {
-    .faq-question:hover {
-        background: rgba(10, 42, 67, 0.025);
+.guide-day:focus-visible,
+.guide-listItem:focus-visible {
+    outline: 2px solid #0a2a43;
+    outline-offset: 2px;
+}
+
+.guide-frame {
+    border: 1px solid #d9dfe7;
+    border-radius: 12px;
+    background: #ffffff;
+    overflow: hidden;
+}
+
+.program-detailTitle {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: #0a2a43;
+    overflow-wrap: break-word;
+}
+
+.program-detailWhen {
+    margin: 0;
+    padding-top: 4px;
+    font-size: 15px;
+    line-height: 1.45;
+    color: #33475a;
+    font-variant-numeric: tabular-nums;
+}
+
+.guide-program .dots,
+.program-dayModal .dots {
+    margin-top: 18px;
+}
+
+@media (max-width: 899px) {
+    .guide-title {
+        margin: 48px 0 20px;
+    }
+
+    .guide {
+        max-width: 640px;
+        margin: 0 auto;
+    }
+
+    .guide-days {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 12px;
+    }
+
+    .guide-day {
+        height: 44px;
+        padding: 0;
+        border: 1px solid #d9dfe7;
+        border-radius: 10px;
+        background: #ffffff;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .guide-day[aria-pressed="true"] {
+        border-color: #0a2a43;
+        background: #0a2a43;
+        color: #ffffff;
+    }
+
+    .guide-list {
+        display: none;
+    }
+
+    .guide-panelDay {
+        padding: 9px 16px;
+        background: #f1f4f8;
+        font-size: 15px;
+        font-weight: 800;
+        line-height: 1.4;
+    }
+
+    .guide-program {
+        padding: 16px;
+    }
+
+    .guide-program + .guide-program {
+        border-top: 1px solid #e3e8ed;
     }
 }
 
-.faq-q-number {
-    flex-shrink: 0;
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-    background: rgba(10, 42, 67, 0.06);
-    color: #0a2a43;
-    font-size: 12px;
-    font-weight: 800;
-    display: flex;
+@media (min-width: 900px) {
+    .guide-days,
+    .guide-panelDay,
+    .guide-program:not(.is-selected) {
+        display: none;
+    }
+
+    .guide-frame {
+        display: grid;
+        grid-template-columns: 340px minmax(0, 1fr);
+    }
+
+    .guide-list {
+        display: grid;
+        border-right: 1px solid #d9dfe7;
+        background: #f8fafb;
+    }
+
+    .guide-listItem {
+        padding: 11px 20px;
+        background: none;
+        text-align: left;
+        transition: background 0.15s ease;
+    }
+
+    .guide-listItem + .guide-listItem {
+        border-top: 1px solid #e3e8ed;
+    }
+
+    .guide-listItem:hover {
+        background: #f1f4f8;
+    }
+
+    .guide-listItem[aria-pressed="true"] {
+        background: #ffffff;
+        box-shadow: inset 4px 0 #0a2a43;
+    }
+
+    .guide-listItem:focus-visible {
+        outline-offset: -3px;
+    }
+
+    .guide-listDay,
+    .guide-listTitle {
+        display: block;
+        line-height: 1.4;
+    }
+
+    .guide-listDay {
+        font-size: 13px;
+        color: #55677a;
+    }
+
+    .guide-listTitle {
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .guide-program {
+        padding: 28px 34px;
+    }
+
+    .guide-program .program-detailTitle {
+        font-size: 24px;
+    }
+}
+
+/* ── La fenêtre d'un jour ── */
+.ev-modal.program-dayModal {
+    border-radius: 16px;
+}
+
+.program-dayModal .ev-header {
     align-items: center;
-    justify-content: center;
-    letter-spacing: 0.02em;
-    transition: background 0.2s, color 0.2s;
+    min-height: 58px;
+    padding: 10px 60px 10px 20px;
+    border-bottom: 0;
+    background: #f1f4f8;
 }
 
-.faq-item--open .faq-q-number {
-    background: #0a2a43;
-    color: #fff;
-}
-
-.faq-q-text {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.faq-q-header {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: rgba(10, 42, 67, 0.5);
-    font-weight: 800;
-}
-
-.faq-q-main {
-    font-size: clamp(14px, 1.8vw, 15px);
-    font-weight: 700;
-    color: #0a2a43;
+.program-modalDay {
+    font-size: 17px;
     line-height: 1.4;
-}
-
-.faq-chevron {
-    flex-shrink: 0;
-    color: rgba(10, 42, 67, 0.4);
-    transition: transform 0.3s ease, color 0.2s;
-}
-
-.faq-chevron--open {
-    transform: rotate(180deg);
     color: #0a2a43;
 }
 
-.faq-answer-wrap {
-    overflow: hidden;
-    max-height: 0;
-    transition: max-height 0.35s ease;
+.program-modalDay strong {
+    font-weight: 800;
 }
 
-.faq-item--open .faq-answer-wrap {
-    max-height: 2000px;
+.program-dayModal .ev-close {
+    background: #ffffff;
 }
 
-.faq-answer {
-    padding: 0 28px 24px 76px;
-    font-size: 14.5px;
-    line-height: 1.75;
-    color: #374151;
+.program-dayModal .ev-body {
+    padding: 20px 20px 24px;
 }
 
-.faq-block {
-    margin: 0 0 14px 0;
-}
-
-.faq-block:last-child {
-    margin-bottom: 0;
-}
-
-.faq-block strong {
-    color: #0a2a43;
-    font-weight: 700;
-}
-
-.faq-list {
-    list-style: none;
-    padding: 0;
-    margin: 8px 0 0 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.faq-list li {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-}
-
-.faq-list li::before {
-    /* Puce ronde plutôt qu'un tiret : aucun tiret ne doit apparaître dans les
-       textes du site, y compris ceux engendrés par le CSS. */
-    content: "•";
-    color: #0a2a43;
-    opacity: 0.4;
-    flex-shrink: 0;
-    font-weight: 700;
-}
-
-/* ── Closing CTA {
-    margin-top: 40px;
-    position: relative;
-    padding: 48px 56px;
-    border-radius: 28px;
-    background: linear-gradient(135deg, #0a2a43 0%, #164678 100%);
-    color: #ffffff;
-    overflow: hidden;
-}
-
-/* ── Responsive ── */
 @media (max-width: 700px) {
-    .faq-header {
-        margin-bottom: 40px;
+    .ev-modal.program-dayModal {
+        border-radius: 18px 18px 0 0;
     }
 
-    .faq-question {
-        padding: 18px 20px;
-        gap: 12px;
+    .program-dayModal .ev-header {
+        padding-left: 16px;
     }
 
-    .faq-answer {
-        padding: 0 20px 20px 20px;
-    }
-
-    .faq-q-number {
-        width: 28px;
-        height: 28px;
-        border-radius: 8px;
-        font-size: 11px;
+    .program-dayModal .ev-body {
+        padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px));
     }
 }
 
-.program-dayModalMeta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 14px;
-}
-
-.program-dayModalChip {
-    display: inline-flex;
-    align-items: center;
-    padding: 5px 11px;
-    border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: #374151;
-    background: rgba(10, 42, 67, 0.06);
-}
-
-.program-dayModalChip--cancelled {
-    color: #9f1239;
-    background: rgba(190, 18, 60, 0.1);
-}
-
-.program-dayModalActivity {
-    margin: 0 0 16px 0;
-    font-size: 16px;
-    font-weight: 700;
-    color: #0a2a43;
-}
-
-.program-dayModalNote {
-    margin: -8px 0 16px 0;
-    font-size: 14px;
-    font-weight: 600;
-    color: rgba(10, 42, 67, 0.62);
-}
-
-.program-dayModalAnswer {
-    font-size: 14.5px;
-    line-height: 1.75;
-    color: #374151;
-}
-
-.program-dayModalAnswer .faq-block:last-child {
-    margin-bottom: 0;
-}
-
-/* Sur grand écran,
-la modale d'un événement fait 980 px parce qu'elle place
-   une image et une carte côte à côte. Celle d'un jour ne contient que du
-   texte : à cette largeur,
-les lignes deviennent trop longues à lire. Le
-   mobile n'est pas concerné,
-la fenêtre y occupe toute la largeur. */
+/* La fenêtre ne contient que du texte : à la largeur de celle d'un événement,
+   les lignes seraient trop longues à lire. */
 @media (min-width: 701px) {
     .ev-modal.program-dayModal {
         width: min(640px, 92vw);
     }
 }
-

@@ -1,0 +1,21 @@
+.verse {
+    max-width: 640px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.verse-text {
+    margin: 0;
+    font-size: clamp(17px, 1.8vw, 20px);
+    font-style: italic;
+    line-height: 1.6;
+    color: #33475a;
+    text-wrap: balance;
+}
+
+.verse-ref {
+    padding-top: 6px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #55677a;
+}

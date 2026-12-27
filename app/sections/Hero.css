@@ -128,22 +128,21 @@
     transform: translateY(-4px);
 }
 
+/* Même présentation que les autres versets du site (components/Verse.css) ; le
+   voile clair reste, sans lui le texte ne se lirait pas sur la photo. */
 .hero-verseLabel {
-    font-size: 18px;
-    font-weight: 900;
-    letter-spacing: 0.06em;
-    opacity: 0.95;
-    margin-bottom: 12px;
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 1.45;
     color: #0a2a43;
-    min-height: 26px;
-    white-space: nowrap;
+    text-wrap: balance;
 }
 
 .hero-verseText {
     margin: 0;
     font-size: clamp(20px, 2.5vw, 26px);
     line-height: 1.6;
-    font-weight: 800;
+    font-weight: 500;
     font-style: italic;
     color: #0a2a43;
     min-height: calc(1.6em * 2);
@@ -226,10 +225,6 @@
         padding: 28px 32px;
     }
 
-    .hero-verseLabel {
-        font-size: 16px;
-    }
-
     .hero-verseText {
         font-size: 18px;
         min-height: calc(1.6em * 2);
@@ -245,14 +240,6 @@
     .hero-verse {
         padding: 24px 26px;
         border-radius: 18px;
-    }
-
-    /* Deux lignes au besoin : « Le verset du mois : Hébreux 12:28 » sortait du
-       cadre sur les petits téléphones. */
-    .hero-verseLabel {
-        font-size: 15px;
-        white-space: normal;
-        text-wrap: balance;
     }
 
     .hero-verseText {

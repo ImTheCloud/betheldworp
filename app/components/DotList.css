@@ -1,0 +1,79 @@
+.dots {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dots-item {
+    position: relative;
+    min-width: 0;
+    padding: 0 0 18px 22px;
+    overflow-wrap: break-word;
+}
+
+.dots-item:last-child {
+    padding-bottom: 0;
+}
+
+.dots-item::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #0a2a43;
+}
+
+.dots-item:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 20px;
+    bottom: -4px;
+    left: 3px;
+    width: 2px;
+    background: #d2d9e0;
+}
+
+.dots-title,
+.dots-text {
+    display: block;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.dots-title {
+    font-weight: 700;
+    color: #0a2a43;
+}
+
+.dots-text {
+    color: #33475a;
+}
+
+@media (min-width: 900px) {
+    .dots--row {
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: 24px;
+    }
+
+    .dots--row .dots-item {
+        padding: 24px 0 0;
+    }
+
+    .dots--row .dots-item::before {
+        top: 0;
+    }
+
+    .dots--row .dots-item:not(:last-child)::after {
+        top: 3px;
+        right: -20px;
+        bottom: auto;
+        left: 12px;
+        width: auto;
+        height: 2px;
+    }
+}

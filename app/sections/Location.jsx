@@ -2,6 +2,7 @@
 
 import "./Location.css";
 import { useMemo } from "react";
+import Verse from "../components/Verse";
 import { useLang } from "../components/LanguageProvider";
 import { makeT } from "../lib/i18n";
 import tr from "../translations/Location.json";
@@ -46,12 +47,7 @@ export default function Location() {
                     </div>
                 </div>
 
-                <div className="location-verse-highlight">
-                    <div className="location-verse-content">
-                        <p className="location-verse-text">{t("verse_text")}</p>
-                        <p className="location-verse-ref">{t("verse_ref")}</p>
-                    </div>
-                </div>
+                <Verse text={t("verse_text")} reference={t("verse_ref")} />
             </div>
         </section>
     );

@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import "./Donations.css";
+import DotList from "../components/DotList";
+import Verse from "../components/Verse";
 import { useLang } from "../components/LanguageProvider";
 import { makeT } from "../lib/i18n";
 import tr from "../translations/Donations.json";
@@ -14,35 +16,10 @@ export default function Donations() {
     const { lang } = useLang();
     const t = useMemo(() => makeT(tr, lang), [lang]);
 
-    const donationTypes = useMemo(
-        () => [
-            {
-                title: t("type_monthly_title"),
-                desc: t("type_monthly_desc"),
-                badge: t("badge_regular"),
-                badgeType: "regular",
-            },
-            {
-                title: t("type_mission_title"),
-                desc: t("type_mission_desc"),
-                badge: t("badge_mission"),
-                badgeType: "mission",
-            },
-            {
-                title: t("type_help_title"),
-                desc: t("type_help_desc"),
-                badge: t("badge_help"),
-                badgeType: "help",
-            },
-            {
-                title: t("type_family_title"),
-                desc: t("type_family_desc"),
-                badge: t("badge_support"),
-                badgeType: "support",
-            },
-        ],
-        [t]
-    );
+    const causes = ["monthly", "mission", "help", "family"].map((k) => ({
+        title: t(`type_${k}_title`),
+        text: t(`type_${k}_desc`),
+    }));
 
     const [copied, setCopied] = useState(false);
 
@@ -67,47 +44,23 @@ export default function Donations() {
     return (
         <section className="don-section">
             <div className="don-content">
-                <div className="don-header">
-                    <h2 className="don-title">{t("title")}</h2>
+                <h2 className="don-title">{t("title")}</h2>
+
+                <div className="don-bank">
+                    <dl className="don-bankInfo">
+                        <dt className="don-label">{t("beneficiary")}</dt>
+                        <dd className="don-value">{BENEFICIARY}</dd>
+                        <dt className="don-label">{t("iban")}</dt>
+                        <dd className="don-value don-value--iban">{IBAN_DISPLAY}</dd>
+                    </dl>
+                    <button type="button" className="don-copy" onClick={copyIban} aria-live="polite">
+                        {copied ? t("copied") : t("copy_iban")}
+                    </button>
                 </div>
 
-                <div className="don-bank-card">
-                    <div className="don-bank-grid">
-                        <div className="don-field">
-                            <div className="don-field-label">{t("beneficiary")}</div>
-                            <div className="don-field-value">{BENEFICIARY}</div>
-                        </div>
+                <DotList items={causes} rowOnWide />
 
-                        <div className="don-field">
-                            <div className="don-field-label">{t("iban")}</div>
-                            <div className="don-iban-row">
-                                <div className="don-iban-value">{IBAN_DISPLAY}</div>
-                                <button type="button" className="don-copy-btn" onClick={copyIban}>
-                                    {copied ? t("copied") : t("copy_iban")}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="don-types-section">
-                    <div className="don-types-grid">
-                        {donationTypes.map((type) => (
-                            <article key={type.title} className="don-type-card">
-                                <div className={`don-type-badge don-type-badge--${type.badgeType}`}>{type.badge}</div>
-                                <div className="don-type-title">{type.title}</div>
-                                <div className="don-type-desc">{type.desc}</div>
-                            </article>
-                        ))}
-                    </div>
-                </div>
-
-                <div className="don-verse-highlight">
-                    <div className="don-verse-content">
-                        <p className="don-verse-text">{t("verse_text")}</p>
-                        <p className="don-verse-ref">{t("verse_ref")}</p>
-                    </div>
-                </div>
+                <Verse text={t("verse_text")} reference={t("verse_ref")} />
             </div>
         </section>
     );

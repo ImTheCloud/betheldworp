@@ -3,6 +3,7 @@
 import "./WeeklyProgram.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { docsOuVide, useContenuSite } from "../lib/publicData";
+import DotList from "../components/DotList";
 import { useLang } from "../components/LanguageProvider";
 import { formatDisplayTime, makeT } from "../lib/i18n";
 import tr from "../translations/WeeklyProgram.json";
@@ -124,81 +125,67 @@ function resolveFaqKeyForTitle(title) {
     return null;
 }
 
-function ChevronIcon({ open }) {
+// Une réponse écrite « **Pentru cine:** … » puis « **Cum decurge:** … » devient
+// des points reliés, dans la fenêtre d'un jour comme dans la semaine type.
+function answerSteps(answer) {
+    return safeStr(answer).split("\n\n").map((block) => {
+        const [, title = "", text = block] = block.match(/^\*\*(.*?)\s*:?\*\*\s*([\s\S]*)$/) || [];
+        return { title, text };
+    }).filter((step) => step.text.trim());
+}
+
+// La semaine type : on choisit un jour, son explication s'affiche. Sur téléphone,
+// sept boutons, et mardi montre ses deux programmes ; sur grand écran, la liste
+// de tous les programmes à côté du texte.
+function WeekGuide({ entries, lang }) {
+    const [selectedKey, setSelectedKey] = useState(entries[0].key);
+    const selected = entries.find((e) => e.key === selectedKey) || entries[0];
+    const days = entries.filter((e, i) => entries[i - 1]?.day !== e.day);
+
     return (
-        <svg
-            className={`faq-chevron${open ? " faq-chevron--open" : ""}`}
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-        >
-            <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-    );
-}
+        <div className="guide">
+            <div className="guide-days">
+                {days.map((e) => (
+                    <button
+                        key={e.key}
+                        type="button"
+                        className="guide-day"
+                        aria-label={e.day}
+                        aria-pressed={e.day === selected.day}
+                        onClick={() => setSelectedKey(e.key)}
+                    >
+                        {e.day.slice(0, 2)}
+                    </button>
+                ))}
+            </div>
 
-function renderInline(text) {
-    if (!text.includes("**")) return text;
-    const parts = text.split(/\*\*(.*?)\*\*/g);
-    return parts.map((part, i) =>
-        i % 2 === 1 ? <strong key={i}>{part}</strong> : part
-    );
-}
-
-// Corps d'une réponse : paragraphes, et listes introduites par « - ».
-// Extrait de FAQItem pour que la modale d'un jour affiche le même contenu, mis
-// en forme de la même façon. Deux rendus séparés auraient fini par diverger.
-function FAQAnswerBody({ answer }) {
-    return safeStr(answer).split("\n\n").map((block, i) => {
-        const trimmed = block.trim();
-        if (!trimmed) return null;
-
-        if (trimmed.includes("\n- ")) {
-            const [intro, ...rest] = trimmed.split("\n- ");
-            return (
-                <div key={i} className="faq-block">
-                    {intro && <p>{renderInline(intro)}</p>}
-                    <ul className="faq-list">
-                        {rest.map((item, j) => (
-                            <li key={j}><span>{renderInline(item.replace(/^- /, ""))}</span></li>
-                        ))}
-                    </ul>
+            <div className="guide-frame">
+                <div className="guide-list">
+                    {entries.map((e) => (
+                        <button
+                            key={e.key}
+                            type="button"
+                            className="guide-listItem"
+                            aria-pressed={e.key === selected.key}
+                            onClick={() => setSelectedKey(e.key)}
+                        >
+                            <span className="guide-listDay">{e.day}</span>
+                            <span className="guide-listTitle">{e.title}</span>
+                        </button>
+                    ))}
                 </div>
-            );
-        }
 
-        return (
-            <p key={i} className="faq-block">
-                {renderInline(trimmed)}
-            </p>
-        );
-    });
-}
-
-function FAQItem({ question, answer, index, isOpen, onToggle }) {
-    const num = String(index + 1).padStart(2, "0");
-    return (
-        <div className={`faq-item${isOpen ? " faq-item--open" : ""}`}>
-            <button
-                className="faq-question"
-                onClick={() => onToggle(index)}
-                aria-expanded={isOpen}
-            >
-                <div className="faq-q-number">{num}</div>
-                <div className="faq-q-text">
-                    {question.includes(" · ") && question.split(" · ")[0] && (
-                        <div className="faq-q-header">{question.split(" · ")[0]}</div>
-                    )}
-                    <div className="faq-q-main">{question.split(" · ")[1] || question}</div>
-                </div>
-                <ChevronIcon open={isOpen} />
-            </button>
-
-            <div className="faq-answer-wrap">
-                <div className="faq-answer">
-                    <FAQAnswerBody answer={answer} />
+                <div className="guide-panel" aria-live="polite">
+                    <div className="guide-panelDay">{selected.day}</div>
+                    {entries.filter((e) => e.day === selected.day).map((e) => (
+                        <div key={e.key} className={`guide-program${e.key === selected.key ? " is-selected" : ""}`}>
+                            <h3 className="program-detailTitle">{e.title}</h3>
+                            <p className="program-detailWhen">
+                                {e.times.map((label) => formatDisplayTime(label, lang)).join(", ")}
+                            </p>
+                            <DotList items={answerSteps(e.answer)} />
+                        </div>
+                    ))}
                 </div>
             </div>
         </div>
@@ -264,30 +251,14 @@ export default function Program() {
     const { lang } = useLang();
     const t = useMemo(() => makeT(tr, lang), [lang]);
 
-    const [openIndex, setOpenIndex] = useState(null);
-
-    const faqQuestions = [
-        { key: "q1", q: `${t("faq_q1_day")} · ${t("faq_q1_title")}`, a: t("faq_q1_body") },
-        { key: "q2", q: `${t("faq_q2_day")} · ${t("faq_q2_title")}`, a: t("faq_q2_body") },
-        { key: "q3", q: `${t("faq_q3_day")} · ${t("faq_q3_title")}`, a: t("faq_q3_body") },
-        { key: "q4", q: `${t("faq_q4_day")} · ${t("faq_q4_title")}`, a: t("faq_q4_body") },
-        { key: "q5", q: `${t("faq_q5_day")} · ${t("faq_q5_title")}`, a: t("faq_q5_body") },
-        { key: "q6", q: `${t("faq_q6_day")} · ${t("faq_q6_title")}`, a: t("faq_q6_body") },
-        { key: "q7", q: `${t("faq_q7_day")} · ${t("faq_q7_title")}`, a: t("faq_q7_body") },
-        { key: "q8", q: `${t("faq_q8_day")} · ${t("faq_q8_title")}`, a: t("faq_q8_body") },
-    ];
-
-    const handleToggle = (index) => {
-        setOpenIndex(openIndex === index ? null : index);
-    };
-
     // Modale d'un jour du programme.
     //
-    // Elle reprend l'habillage de la modale d'un événement (classes ev-*, définies
+    // Elle reprend la fenêtre d'un événement (classes ev-*, définies
     // dans EventsCalendar.css et chargées par la même page) : c'est la même
     // fenêtre pour le visiteur, sans dupliquer une centaine de lignes de style
     // qui auraient fini par diverger. Le contenu, lui, est la réponse de la FAQ
     // qui décrit ce jour, celle de « Cum arată o săptămână la Bethel Dworp ? ».
+    // L'en-tête, lui, est celui du cadre qu'on vient de toucher.
     const [dayModal, setDayModal] = useState(null);
     const [dayModalClosing, setDayModalClosing] = useState(false);
 
@@ -341,6 +312,20 @@ export default function Program() {
         { day: t("day_sun_pm"), id: "sun_pm", times: ["18:00-20:00"], title: t("act_sun_pm") },
     ], [t]);
 
+    // Un programme par réponse ; les deux services du dimanche partagent la leur.
+    const guideEntries = Object.values(LOCAL_PROGRAM_ITEMS.reduce((byKey, item) => {
+        const key = FAQ_KEY_BY_DAY[item.id];
+        if (byKey[key]) byKey[key].times.push(...item.times);
+        else byKey[key] = {
+            key,
+            day: item.id.startsWith("sun") ? t("day_sun") : item.day,
+            title: item.title,
+            times: [...item.times],
+            answer: t(`faq_${key}_body`),
+        };
+        return byKey;
+    }, {}));
+
     const [weekOffset, setWeekOffset] = useState(0);
 
     const weekInfo = useMemo(() => {
@@ -381,7 +366,6 @@ export default function Program() {
             // ignore
         }
     }, [weekInfo.start]);
-
 
     const dateMetaById = useMemo(() => buildDateMeta(weekInfo.start), [weekInfo.start]);
 
@@ -425,7 +409,7 @@ export default function Program() {
     });
 
     const programCards = computedCards.map((card) => {
-        const { id, day, title, note, timeLabels, full, isCancelled, isManual } = card;
+        const { id, title, isManual } = card;
 
         // Une carte remplacée par un événement ouvre l'événement. Les autres ouvrent
         // la réponse de la FAQ qui décrit l'activité affichée. Un titre manuel qui ne
@@ -439,19 +423,7 @@ export default function Program() {
         const faqKey = isManual
             ? resolveFaqKeyForTitle(title)
             : (resolveFaqKeyForTitle(title) ?? FAQ_KEY_BY_DAY[id] ?? null);
-        const faqEntry = faqKey ? faqQuestions.find((q) => q.key === faqKey) ?? null : null;
-        const onActivate = faqEntry
-            ? () => openDayModal({
-                question: faqEntry.q.split(" · ").pop(),
-                answer: faqEntry.a,
-                day,
-                title,
-                note,
-                dateLong: full,
-                timeLabels,
-                isCancelled,
-            })
-            : null;
+        const onActivate = faqKey ? () => openDayModal({ cardKey: card.key, faqKey }) : null;
         return { ...card, onActivate };
     }).map((card, i, all) => {
         // Sur téléphone, les programmes d'un même jour partagent un cadre ; sur
@@ -474,6 +446,8 @@ export default function Program() {
             dateLong: dateMetaById[card.id] ? formatDayMonth(dateMetaById[card.id].date, lang) : "",
         };
     });
+
+    const modalCard = dayModal ? programCards.find((c) => c.key === dayModal.cardKey) : null;
 
     return (
         <>
@@ -572,30 +546,12 @@ export default function Program() {
                     ))}
                 </div>
 
-                {/* FAQ Accordion Section */}
-                <div className="faq-header">
-                    <h2 className="faq-title">{t("faq_section_title")}</h2>
-                </div>
-
-                <div className="faq-list-wrap">
-                    {faqQuestions.map((item, i) => (
-                        <FAQItem
-                            key={item.key}
-                            index={i}
-                            question={item.q}
-                            answer={item.a}
-                            isOpen={openIndex === i}
-                            onToggle={handleToggle}
-                        />
-                    ))}
-                </div>
-
-
-
+                <h2 className="guide-title">{t("faq_section_title")}</h2>
+                <WeekGuide entries={guideEntries} lang={lang} />
             </div>
         </section>
 
-        {dayModal && (
+        {modalCard && (
             <div
                 className={`ev-overlay ${dayModalClosing ? "is-closing" : ""}`}
                 onClick={closeDayModal}
@@ -605,11 +561,12 @@ export default function Program() {
                     onClick={(e) => e.stopPropagation()}
                     role="dialog"
                     aria-modal="true"
-                    aria-label={dayModal.question}
+                    aria-label={modalCard.title}
                 >
                     <header className="ev-header">
-                        <div className="ev-headText">
-                            <h2 className="ev-title">{dayModal.question}</h2>
+                        <div className="program-modalDay">
+                            <strong>{modalCard.day}</strong>
+                            {modalCard.dateLong && `${DAY_SEPARATOR[lang] || " "}${modalCard.dateLong}`}
                         </div>
 
                         <button
@@ -622,34 +579,16 @@ export default function Program() {
                         </button>
                     </header>
 
-                    <div className="ev-body">
-                        <div className="program-dayModalMeta">
-                            <span className="program-dayModalChip">
-                                {dayModal.day}
-                            </span>
-                            {dayModal.dateLong && (
-                                <span className="program-dayModalChip">{dayModal.dateLong}</span>
-                            )}
-                            {(dayModal.timeLabels || []).map((label) => (
-                                <span key={label} className="program-dayModalChip">{formatDisplayTime(label, lang)}</span>
+                    <div className={`ev-body program-card--${modalCard.kind}`}>
+                        <h2 className="program-detailTitle">{modalCard.title}</h2>
+                        <div className="program-when">
+                            {modalCard.timeLabels.map((label) => (
+                                <span key={label} className="program-time">{formatDisplayTime(label, lang)}</span>
                             ))}
-                            {dayModal.isCancelled && (
-                                <span className="program-dayModalChip program-dayModalChip--cancelled">
-                                    {t("status_cancelled")}
-                                </span>
-                            )}
+                            {modalCard.statusLabel && <span className="program-status">{modalCard.statusLabel}</span>}
                         </div>
-
-                        {dayModal.title && (
-                            <p className="program-dayModalActivity">{dayModal.title}</p>
-                        )}
-                        {dayModal.note && (
-                            <p className="program-dayModalNote">{dayModal.note}</p>
-                        )}
-
-                        <div className="program-dayModalAnswer">
-                            <FAQAnswerBody answer={dayModal.answer} />
-                        </div>
+                        {modalCard.noteText && <div className="program-note">{modalCard.noteText}</div>}
+                        <DotList items={answerSteps(t(`faq_${dayModal.faqKey}_body`))} />
                     </div>
                 </div>
             </div>

@@ -2,67 +2,54 @@
 
 import "./About.css";
 import { useMemo } from "react";
+import DotList from "../components/DotList";
 import { useLang } from "../components/LanguageProvider";
 import { makeT } from "../lib/i18n";
 import tr from "../translations/About.json";
 
+function AboutCard({ title, text, pointsIntro, points, children }) {
+    return (
+        <article className="about-card">
+            <h3 className="about-cardHead">{title}</h3>
+            <div className="about-cardBody">
+                <p className="about-paragraph">{text}</p>
+                <p className="about-pointsIntro">{pointsIntro}</p>
+                <DotList items={points.map((title) => ({ title }))} />
+            </div>
+            <p className="about-cardFoot">{children}</p>
+        </article>
+    );
+}
+
 export default function About() {
-  const { lang } = useLang();
-  const t = useMemo(() => makeT(tr, lang), [lang]);
+    const { lang } = useLang();
+    const t = useMemo(() => makeT(tr, lang), [lang]);
 
-  return (
-    <section className="about-section">
-      <div className="about-content">
-        <header className="about-header">
-          <h2 className="about-section-title">{t("section_title")}</h2>
-        </header>
+    return (
+        <section className="about-section">
+            <div className="about-content">
+                <h2 className="about-title">{t("section_title")}</h2>
 
-        <div className="about-grid">
+                <div className="about-grid">
+                    <AboutCard
+                        title={t("who_title")}
+                        text={t("who_p1")}
+                        pointsIntro={t("who_points_intro")}
+                        points={[t("who_point1"), t("who_point2"), t("who_point3")]}
+                    >
+                        <strong>{t("who_goal_label")}</strong> {t("who_goal_text")}
+                    </AboutCard>
 
-          {/* WHO WE ARE */}
-          <article className="about-card">
-            <h3 className="about-card-title">{t("who_title")}</h3>
-
-            <p className="about-paragraph">{t("who_p1")}</p>
-
-            <p className="about-paragraph about-paragraph--intro">{t("who_points_intro")}</p>
-
-            <ul className="about-list">
-              <li>{t("who_point1")}</li>
-              <li>{t("who_point2")}</li>
-              <li>{t("who_point3")}</li>
-            </ul>
-
-            <p className="about-goal">
-              <strong>
-                <span className="about-goal-label">{t("who_goal_label")}</span>{" "}
-                {t("who_goal_text")}
-              </strong>
-            </p>
-          </article>
-
-          {/* VISION */}
-          <article className="about-card about-card--vision">
-            <h3 className="about-card-title">{t("vision_title")}</h3>
-
-            <p className="about-paragraph">{t("vision_p1")}</p>
-
-            <p className="about-paragraph about-paragraph--intro">{t("vision_points_intro")}</p>
-
-            <ul className="about-list">
-              <li>{t("vision_point1")}</li>
-              <li>{t("vision_point2")}</li>
-              <li>{t("vision_point3")}</li>
-            </ul>
-
-            {/* CONCLUSION INSIDE VISION */}
-            <p className="about-goal about-goal--conclusion">
-              <strong>{t("vision_conclusion")}</strong>
-            </p>
-          </article>
-
-        </div>
-      </div>
-    </section>
-  );
+                    <AboutCard
+                        title={t("vision_title")}
+                        text={t("vision_p1")}
+                        pointsIntro={t("vision_points_intro")}
+                        points={[t("vision_point1"), t("vision_point2"), t("vision_point3")]}
+                    >
+                        {t("vision_conclusion")}
+                    </AboutCard>
+                </div>
+            </div>
+        </section>
+    );
 }

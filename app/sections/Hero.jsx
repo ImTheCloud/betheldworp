@@ -90,17 +90,17 @@ export default function Hero() {
                 <h2 className="hero-subtitle">{t("subtitle")}</h2>
 
                 <div className="hero-verse" aria-live="polite">
-                    <div className="hero-verseLabel">
-                        {t("monthly_verse")}
-                        {verse.reference ? ` : ${verse.reference}` : ""}
-                        {loading ? ` ${t("loading")}` : ""}
-                    </div>
-
                     {(verse.text || showSkeleton) ? (
                         <p className={`hero-verseText ${showSkeleton ? "is-skeleton" : ""}`.trim()}>
                             {showSkeleton ? "\u00A0" : verse.text}
                         </p>
                     ) : null}
+
+                    <div className="hero-verseLabel">
+                        {t("monthly_verse")}
+                        {verse.reference ? ` : ${verse.reference}` : ""}
+                        {loading ? ` ${t("loading")}` : ""}
+                    </div>
 
                     {error ? <div className="ec-inlineError">{error}</div> : null}
                 </div>

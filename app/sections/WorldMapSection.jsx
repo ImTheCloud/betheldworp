@@ -4,6 +4,7 @@ import "./WorldMapSection.css";
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import Verse from "../components/Verse";
 import { useLang } from "../components/LanguageProvider";
 import { makeT } from "../lib/i18n";
 import tr from "../translations/WorldMapSection.json";
@@ -186,10 +187,7 @@ export default function WorldMapSection() {
                 </div>
 
                 {/* ── Verse ── */}
-                <div className="worldmap-verse">
-                    <p className="worldmap-verse-text">{t("verse_text")}</p>
-                    <p className="worldmap-verse-ref">{t("verse_ref")}</p>
-                </div>
+                <Verse text={t("verse_text")} reference={t("verse_ref")} />
 
             </div>
         </section>
