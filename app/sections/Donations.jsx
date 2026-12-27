@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import "./Donations.css";
 import DotList from "../components/DotList";
-import Verse from "../components/Verse";
 import { useLang } from "../components/LanguageProvider";
 import { makeT } from "../lib/i18n";
 import tr from "../translations/Donations.json";
@@ -60,7 +59,12 @@ export default function Donations() {
 
                 <DotList items={causes} rowOnWide />
 
-                <Verse text={t("verse_text")} reference={t("verse_ref")} />
+                <div className="don-verse-highlight">
+                    <div className="don-verse-content">
+                        <p className="don-verse-text">{t("verse_text")}</p>
+                        <p className="don-verse-ref">{t("verse_ref")}</p>
+                    </div>
+                </div>
             </div>
         </section>
     );

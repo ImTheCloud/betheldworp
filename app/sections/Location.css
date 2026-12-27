@@ -107,6 +107,48 @@
     filter: grayscale(0%) contrast(1.1);
 }
 
+.location-verse-highlight {
+    position: relative;
+    padding: 48px 56px;
+    border-radius: 28px;
+    background: linear-gradient(135deg, #0a2a43 0%, #164678 100%);
+    color: #ffffff;
+    overflow: hidden;
+}
+
+.location-verse-highlight::before {
+    content: '"';
+    position: absolute;
+    top: 20px;
+    left: 24px;
+    font-size: 120px;
+    font-weight: 900;
+    color: rgba(255, 255, 255, 0.06);
+    line-height: 1;
+    font-family: Georgia, serif;
+}
+
+.location-verse-content {
+    position: relative;
+    z-index: 1;
+}
+
+.location-verse-text {
+    font-size: clamp(19px, 2.2vw, 24px);
+    line-height: 1.65;
+    font-weight: 500;
+    font-style: italic;
+    margin: 0 0 16px 0;
+    color: rgba(255, 255, 255, 0.98);
+}
+
+.location-verse-ref {
+    font-size: 15px;
+    margin: 0;
+    opacity: 0.85;
+    font-weight: 600;
+}
+
 @media (max-width: 900px) {
     .location-section {
         padding: 50px 20px 60px;
@@ -127,6 +169,17 @@
 
     .location-mapWrap {
         height: 380px;
+    }
+
+    .location-verse-highlight {
+        padding: 40px 32px;
+        border-radius: 24px;
+    }
+
+    .location-verse-highlight::before {
+        font-size: 100px;
+        top: 16px;
+        left: 16px;
     }
 }
 
@@ -149,5 +202,14 @@
 
     .location-mapWrap {
         height: 320px;
+    }
+
+    .location-verse-highlight {
+        padding: 32px 24px;
+        border-radius: 20px;
+    }
+
+    .location-verse-highlight::before {
+        font-size: 80px;
     }
 }
