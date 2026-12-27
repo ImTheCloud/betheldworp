@@ -99,7 +99,8 @@ function stripGreeting(text) {
 // Mot après l'heure, les mêmes que sur le site :
 //   Anulat           annulé
 //   Mutat            remplace l'activité habituelle à la même heure, venu d'un autre jour
-//   Modificat        titre ou heure changés sur place
+//   Modificat        activité changée sur place, à la même heure
+//   Oră modificată   heure changée ; l'horaire habituel est rappelé dessous
 //   Program special  programme en plus du programme habituel (« Adăugat » seul
 //                    ne disait pas ce qui était ajouté, choix du 22 nov 2026)
 //   Anunț            événement, invité ou annonce (ex. la chorale partie à Graz)
@@ -134,6 +135,11 @@ const calendarDarkCss = (scope) => {
     ].join("\n");
 };
 
+/** Le mot du changement ; une heure changée le dit clairement. */
+function statusWord(row) {
+    return row.usualTimes?.length ? "Oră modificată" : STATUS_WORDS[row.status] || "";
+}
+
 function chipKind(status) {
     if (status === "cancelled" || status === "movedFrom") return "c";
     if (status === "moved" || status === "changed") return "m";
@@ -154,16 +160,20 @@ function programHtml(row, first) {
     const times = row.times.length
         ? `<span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${timesHtml(row.times)}</span>`
         : "";
-    const word = STATUS_WORDS[row.status]
-        ? `<span class="k-${kind}" style="font-weight:700;color:${color};white-space:nowrap;">${STATUS_WORDS[row.status]}</span>`
+    const label = statusWord(row);
+    const word = label
+        ? `<span class="k-${kind}" style="font-weight:700;color:${color};white-space:nowrap;">${label}</span>`
         : "";
     const time = times || word
         ? `<div class="t-time" style="font-size:15px;color:#333333;line-height:1.45;padding-top:2px;">${times}${times && word ? "&nbsp;&nbsp; " : ""}${word}</div>`
         : "";
     const noteText = row.noteIsProgram ? `${PROGRAM_LABEL}${row.program}` : row.note;
-    const note = noteText
-        ? `<div class="t-muted" style="font-size:13px;color:#555555;padding-top:2px;line-height:1.45;">${escapeHtml(noteText)}</div>`
-        : "";
+    const note = [
+        noteText ? escapeHtml(noteText) : "",
+        row.usualTimes?.length ? `Ora obișnuită: <span class="no-detect" style="color:inherit !important;text-decoration:none !important;">${timesHtml(row.usualTimes)}</span>` : "",
+    ].filter(Boolean)
+        .map((x) => `<div class="t-muted" style="font-size:13px;color:#555555;padding-top:2px;line-height:1.45;">${x}</div>`)
+        .join("");
 
     return `<div style="${first ? "" : "padding-top:14px;"}">${title}${time}${note}</div>`;
 }
@@ -341,15 +351,11 @@ export function defaultSubject(week, headline) {
     return `${week.changes.length ? "Schimbări în programul" : "Programul"} săptămânii (${week.range})`;
 }
 
-// « Anulat: Repetiția corului mixt (miercuri). Modificat: Seară de rugăciune (joi, 19:00). »
+// « Anulat: Repetiția corului mixt (miercuri). Oră modificată: Seară de rugăciune (joi, 19:00). »
 function changesPhrase(week) {
-    const kinds = [
-        ["Anulat", ["cancelled", "movedFrom"]],
-        ["Mutat", ["moved"]],
-        ["Modificat", ["changed"]],
-    ];
-    return kinds.map(([label, statuses]) => {
-        const rows = week.changes.filter((r) => statuses.includes(r.status)).sort((a, b) => a.dayIndex - b.dayIndex);
+    const kinds = ["Anulat", "Mutat", "Oră modificată", "Modificat"];
+    return kinds.map((label) => {
+        const rows = week.changes.filter((r) => statusWord(r) === label).sort((a, b) => a.dayIndex - b.dayIndex);
         if (!rows.length) return "";
         const items = rows.map((r) => {
             const start = label === "Anulat" ? "" : String(r.times[0] || "").split("-")[0];

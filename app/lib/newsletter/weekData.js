@@ -7,7 +7,7 @@
 import { getDocument, listDocuments } from "../firestoreRest";
 import {
     PROGRAM_SLOTS, DAY_INDEX_BY_SLOT, addDaysUTC, buildDateMeta, computeProgramCards, splitTimes,
-    isoDateOf, mondayOfWeekKey, normalizeActivityTitle, normalizeWeekOverride, weekKeyOf, EMPTY_OVERRIDE,
+    formatRange, isoDateOf, mondayOfWeekKey, normalizeActivityTitle, normalizeWeekOverride, weekKeyOf, EMPTY_OVERRIDE,
 } from "../weekProgram";
 import { isSummerBreakWeek } from "../programSchedule";
 import tr from "../../translations/WeeklyProgram.json";
@@ -36,6 +36,8 @@ const NEWSLETTER_TITLES = {
     sun_am: "Serviciu Divin de dimineață",
     sun_pm: "Serviciu Divin de seară",
 };
+
+const USUAL_TIMES = Object.fromEntries(PROGRAM_SLOTS.map(({ id, times }) => [id, times.map(formatRange)]));
 
 const RO = tr.ro;
 const t = (key) => RO[key] ?? key;
@@ -171,12 +173,17 @@ export async function loadWeek(weekKey, { withSequel = true } = {}) {
         const program = c.status === "event" && normalizeActivityTitle(c.baseTitle) !== normalizeActivityTitle(c.title)
             ? c.baseTitle
             : c.status === "extra" ? SPECIAL_PROGRAM : "";
+        // Heure changée à la main : l'e-mail dit que c'est l'heure et rappelle
+        // l'horaire habituel (27 déc 2026). Vide si l'heure est la même.
+        const usual = USUAL_TIMES[c.id] || [];
+        const usualTimes = c.status === "changed" && usual.join() !== c.timeLabels.join() ? usual : [];
         return {
             key: c.key,
             dayIndex,
             status: c.status,
             title: c.title,
             times: c.timeLabels,
+            usualTimes,
             note: note ? note.charAt(0).toUpperCase() + note.slice(1) : "",
             eventId,
             alsoEventIds: c.alsoEventIds || [],
