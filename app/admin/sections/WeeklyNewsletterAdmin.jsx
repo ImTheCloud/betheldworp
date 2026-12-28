@@ -62,6 +62,7 @@ const ERRORS = {
     sending_disabled: "Trimiterea este dezactivată pe acest server (doar site-ul publicat poate trimite).",
     count_changed: "Numărul de destinatari s-a schimbat între timp. Verifică din nou și confirmă.",
     already_sending: "O trimitere pentru această săptămână este deja în curs.",
+    nothing_to_correct: "Newsletter-ul acestei săptămâni nu a fost trimis încă, deci nu este nimic de corectat.",
     nobody_to_send: "Toți abonații au primit deja newsletter-ul acestei săptămâni.",
     content_changed: "Programul sau evenimentele s-au schimbat între timp. Previzualizarea a fost actualizată: verifică și confirmă din nou.",
     send_unknown: "Brevo nu a confirmat trimiterea. Este posibil să fi plecat: verifică în Brevo la Campanii înainte de orice altă încercare.",
@@ -71,9 +72,9 @@ const ERRORS = {
 };
 
 // Un envoi : confié à Brevo, en cours, terminé (avec les chiffres) ou arrêté.
-function SendLine({ send, at, showNumber }) {
+function SendLine({ send, at, showNumber, correction }) {
     const { delivery, count, number } = send;
-    const who = <><b>{plural(count, "abonat", "abonați")}</b>{showNumber ? ` (#${number})` : ""}</>;
+    const who = <><b>{plural(count, "abonat", "abonați")}</b>{showNumber ? ` (#${number}${correction ? ", corectare" : ""})` : ""}</>;
     if (delivery?.state === "sending") {
         return (
             <p className="wn-status">
@@ -186,6 +187,11 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
     const [busy, setBusy] = useState("");
     const [toast, setToast] = useState(null);
     const [confirm, setConfirm] = useState(false);
+    // E-mail de correction en préparation : { week, note }. Jamais enregistré, pour
+    // qu'un envoi ordinaire ne parte pas en correction par oubli.
+    const [correctionDraft, setCorrectionDraft] = useState(null);
+    const correcting = correctionDraft?.week === weekKey;
+    const correctionNote = correcting ? correctionDraft.note : "";
     const [showDetails, setShowDetails] = useState(false);
     const iframeRef = useRef(null);
     const [frameHeight, setFrameHeight] = useState(900);
@@ -193,6 +199,9 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
     // Une réponse lente pour une autre semaine ne s'affiche jamais.
     const status = statusData?.weekKey === weekKey ? statusData : null;
     const sends = status?.sends || [];
+
+    // Ceux à qui partirait l'e-mail affiché.
+    const recipients = (correcting ? status?.correctionRecipients : status?.recipients) ?? 0;
 
     useEffect(() => { onDirtyChange?.(false); }, [onDirtyChange]);
 
@@ -261,7 +270,7 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
     };
     useEffect(() => () => { flushDraft(); }, [weekKey, flushDraft]);
 
-    const options = useMemo(() => ({ week: weekKey, ...draft }), [weekKey, draft]);
+    const options = useMemo(() => ({ week: weekKey, ...draft, ...(correcting ? { correction: true, correctionNote } : {}) }), [weekKey, draft, correcting, correctionNote]);
     const [previewOptions, setPreviewOptions] = useState(null);
     const [previewRun, setPreviewRun] = useState(0);
     // L'aperçu affiché correspond exactement à la semaine et aux réglages.
@@ -366,7 +375,7 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
         setBusy("check");
         const fresh = await loadStatus();
         setBusy("");
-        if (fresh && fresh.recipients > 0) setConfirm(true);
+        if (fresh && (correcting ? fresh.correctionRecipients : fresh.recipients) > 0) setConfirm(true);
     };
 
     const sendNow = async () => {
@@ -376,10 +385,12 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
             const { ok, data } = await postJson("/api/newsletter/weekly/send", {
                 ...options,
                 confirm: true,
-                expectedCount: status.recipients,
+                expectedCount: recipients,
+                expectedSends: sends.length,
                 expectedHash: preview.previewHash,
             });
             setConfirm(false);
+            if (ok) setCorrectionDraft(null);
             if (data.error === "content_changed") setPreviewRun((n) => n + 1);
             if (ok) showToast("ok", `Predat lui Brevo pentru ${plural(data.count, "abonat", "abonați")}. Trimiterea poate dura un sfert de oră.${data.failed?.length ? ` Neadăugați de Brevo: ${data.failed.join(", ")}.` : ""}`);
             else showToast("error", ERRORS[data.error] || `Nimic nu a plecat (${data.error}).`);
@@ -402,10 +413,10 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
     const monday = mondayOfWeekKey(weekKey);
     const weekLabel = preview?.weekKey === weekKey ? `${preview.range} ${preview.year}` : (monday ? `Săptămâna ${weekKey.slice(-2)}` : weekKey);
     const history = status?.history || [];
-    const lastHash = history.length ? history[history.length - 1].contentHash : "";
+    const lastHash = status?.referenceHash || "";
     const changedSinceSend = sends.length > 0 && preview?.contentHash && lastHash && lastHash !== preview.contentHash;
-    const isLate = sends.length > 0;
-    const recipients = status?.recipients ?? 0;
+    const isLate = sends.length > 0 && !correcting;
+    const newRecipients = status?.recipients ?? 0;
 
     // La pastille dit ce qui s'est vraiment passé chez Brevo. « de trimis »
     // seulement pour la semaine à envoyer, rien tant que l'état n'est pas lu.
@@ -420,6 +431,8 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
 
     const sendLabel = !status
         ? "Trimite newsletter-ul"
+        : correcting
+            ? `Trimite corectarea la ${recipients}`
         : recipients === 0
             ? (sending ? "Se trimite…" : stopped ? "Trimitere oprită" : isLate ? "Toți au primit-o" : "Niciun destinatar")
             : isLate
@@ -462,12 +475,12 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                             <>
                                 {sends.map((s) => {
                                     const h = history.find((x) => x.listId === s.listId);
-                                    return <SendLine key={s.listId} send={s} at={h?.at} showNumber={sends.length > 1} />;
+                                    return <SendLine key={s.listId} send={s} at={h?.at} correction={h?.kind === "correction"} showNumber={sends.length > 1} />;
                                 })}
-                                {recipients > 0 ? (
+                                {newRecipients > 0 ? (
                                     <p className="wn-status">
                                         <span className="wn-dot wn-dot--todo" />
-                                        <b>{plural(recipients, "abonat nou nu a", "abonați noi nu au")}</b> primit-o încă
+                                        <b>{plural(newRecipients, "abonat nou nu a", "abonați noi nu au")}</b> primit-o încă
                                         {status.recipientEmails?.length > 0 && status.recipientEmails.length <= 3 ? (
                                             <>: <b>{status.recipientEmails.join(", ")}</b></>
                                         ) : ""}.
@@ -476,7 +489,12 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                                     <p className="wn-status"><span className="wn-dot wn-dot--done" />A plecat către toți abonații activi.</p>
                                 ) : null}
                                 {changedSinceSend && (
-                                    <p className="wn-warn">Programul s-a schimbat de la trimitere. Cei care au primit-o deja nu o vor primi din nou: doar abonații noi primesc versiunea actualizată.</p>
+                                    <p className="wn-warn">Programul s-a schimbat de la trimitere. Cei care au primit newsletter-ul au încă versiunea veche: trimite o corectare ca să afle toți.</p>
+                                )}
+                                {!correcting && (
+                                    <button type="button" className="wn-btn wn-btn--ghost wn-btn--wide" onClick={() => setCorrectionDraft({ week: weekKey, note: "" })} disabled={!!busy}>
+                                        Pregătește o corectare
+                                    </button>
                                 )}
                             </>
                         )}
@@ -500,6 +518,28 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                     </>
                 )}
             </section>
+
+            {correcting && (
+                <section className="wn-card wn-card--warn">
+                    <h3 className="wn-subtitle">Email de corectare</h3>
+                    <p className="wn-warnLine">Același newsletter, cu programul actualizat și un chenar „Corectare importantă” sus. Pleacă la toți abonații, inclusiv la cei care l-au primit deja.</p>
+                    {previewReady && !preview.correctionDays && (
+                        <p className="wn-error">{preview.correctionDays === 0
+                            ? "Programul este același ca în emailul trimis. Verifică dacă schimbarea este salvată pe site sau scrie mai jos ce s-a schimbat."
+                            : "Nu am putut compara cu emailul trimis. Scrie mai jos ce s-a schimbat."}</p>
+                    )}
+                    <label className="wn-label">
+                        Explicație <span className="wn-optional">opțional, zilele schimbate apar automat</span>
+                        <textarea
+                            className="wn-input wn-textarea"
+                            rows={3}
+                            value={correctionNote}
+                            onChange={(e) => setCorrectionDraft({ week: weekKey, note: e.target.value })}
+                        />
+                    </label>
+                    <button type="button" className="wn-link" onClick={() => setCorrectionDraft(null)} disabled={!!busy}>Renunță la corectare</button>
+                </section>
+            )}
 
             {preview?.warnings?.length > 0 && (
                 <section className="wn-card wn-card--warn">
@@ -617,14 +657,14 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                 <div className="adminModalOverlay" onClick={() => busy !== "send" && setConfirm(false)}>
                     <div className="adminConfirmModal wn-confirm" role="dialog" aria-modal="true" aria-labelledby="wn-confirm-title" onClick={(e) => e.stopPropagation()}>
                         <div className="adminModalHeader">
-                            <h3 id="wn-confirm-title" className="adminModalTitle">{isLate ? "Trimite exclusiv abonaților noi?" : "Trimite newsletter-ul?"}</h3>
+                            <h3 id="wn-confirm-title" className="adminModalTitle">{correcting ? "Trimite corectarea tuturor?" : isLate ? "Trimite exclusiv abonaților noi?" : "Trimite newsletter-ul?"}</h3>
                         </div>
                         <div className="adminModalBody">
                             <dl className="wn-dl">
                                 <dt>Subiect</dt><dd>{preview.subject}</dd>
                                 <dt>Listă Brevo</dt>
                                 <dd>
-                                    <b>{status.listName}</b>
+                                    <b>{correcting ? status.correctionListName : status.listName}</b>
                                     <span className="wn-muted" style={{ display: "block", fontSize: "12px", marginTop: "2px" }}>
                                         {isLate
                                             ? "Listă dedicată creată automat în Brevo, conținând exclusiv abonații noi."
@@ -633,7 +673,8 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                                 </dd>
                                 <dt>Destinatari</dt>
                                 <dd>
-                                    <b>{plural(status.recipients, "abonat", "abonați")}</b>
+                                    <b>{plural(recipients, "abonat", "abonați")}</b>
+                                    {correcting && <span className="wn-muted" style={{ display: "block", fontSize: "12px", marginTop: "3px" }}>Toți abonații activi, inclusiv cei care au primit deja prima versiune.</span>}
                                     {isLate ? (
                                         <>
                                             <span style={{ display: "block", color: "#16a34a", fontWeight: "700", marginTop: "3px" }}>
@@ -652,7 +693,7 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                         <div className="adminModalFooter">
                             <button type="button" autoFocus className="adminModalBtn adminModalBtn--cancel" onClick={() => setConfirm(false)} disabled={busy === "send"}>Anulează</button>
                             <button type="button" className="adminModalBtn adminModalBtn--primary" onClick={sendNow} disabled={busy === "send"}>
-                                {busy === "send" ? "Se trimite…" : isLate ? `Trimite la cei ${status.recipients} noi` : `Trimite la ${status.recipients}`}
+                                {busy === "send" ? "Se trimite…" : isLate ? `Trimite la cei ${recipients} noi` : `Trimite la ${recipients}`}
                             </button>
                         </div>
                     </div>

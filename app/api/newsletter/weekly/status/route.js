@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminContext } from "../../../../lib/adminAuth";
 import { parseOptions } from "../../../../lib/newsletter/build";
+import { referenceSend } from "../../../../lib/newsletter/correction";
 import { computeRecipients, readIssue, sendingAllowed, withDelivery } from "../../../../lib/newsletter/sending";
 
 // Où en est la newsletter d'une semaine : envois déjà faits, et qui la
@@ -28,6 +29,10 @@ export async function POST(request) {
             ok: true,
             weekKey: parsed.weekKey,
             recipients: plan.recipients.length,
+            // Une correction part à tous, y compris ceux qui ont déjà reçu la semaine.
+            correctionRecipients: plan.everyone.length,
+            correctionListName: `Newsletter ${parsed.weekKey} #${nextNumber}`,
+            referenceHash: referenceSend(history)?.contentHash || "",
             recipientEmails: plan.recipients,
             alreadyReceived: plan.alreadyReceived.length,
             siteActive: plan.siteActive,

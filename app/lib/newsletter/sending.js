@@ -11,6 +11,8 @@
 //      destinataires, et la campagne part vers cette liste. L'union des listes
 //      d'une semaine est donc, à l'adresse près, l'ensemble de ceux qui l'ont
 //      reçue. Un ajout tardif crée « #2 » avec seulement les nouveaux.
+//   4. Seule exception : une correction, demandée exprès par l'admin, repart à
+//      tous les abonnés actifs et joignables (règles 1 et 2 inchangées).
 //
 // Ces listes sont la mémoire des envois : ne pas les supprimer dans Brevo
 // tant que la semaine n'est pas passée.
@@ -93,27 +95,33 @@ export async function computeRecipients(weekKey, token) {
 
     const inList = new Map(listed.contacts.map((c) => [normalizeEmail(c.email), c]));
     const recipients = [];
+    // Tous les abonnés joignables, déjà servis ou non : ceux d'une correction.
+    const everyone = [];
     const blocked = [];
     const missingInBrevo = [];
     const alreadyReceived = [];
 
     for (const email of active) {
-        if (week.received.has(email)) {
-            alreadyReceived.push(email);
-            continue;
-        }
+        const received = week.received.has(email);
+        if (received) alreadyReceived.push(email);
         const contact = inList.get(email);
         if (contact) {
-            if (isBlockedForNewsletter(contact)) blocked.push(email);
-            else recipients.push(email);
+            if (isBlockedForNewsletter(contact)) {
+                if (!received) blocked.push(email);
+                continue;
+            }
+            everyone.push(email);
+            if (!received) recipients.push(email);
             continue;
         }
         // Absent de la liste #7 : il peut exister ailleurs dans Brevo, bloqué.
         const fiche = await getContact(email);
         if (fiche.ok && isBlockedForNewsletter(fiche.body)) {
-            blocked.push(email);
+            if (!received) blocked.push(email);
             continue;
         }
+        everyone.push(email);
+        if (received) continue;
         missingInBrevo.push(email);
         recipients.push(email);
     }
@@ -125,6 +133,7 @@ export async function computeRecipients(weekKey, token) {
 
     return {
         recipients,
+        everyone,
         blocked,
         missingInBrevo,
         alreadyReceived,
@@ -224,13 +233,21 @@ async function handOver(campaignId) {
  * Envoie la newsletter de la semaine à tous ceux qui ne l'ont pas encore reçue.
  * @param expectedCount nombre affiché à l'admin dans la confirmation : si la
  *                      réalité diffère, rien ne part et l'admin revoit le chiffre.
+ * @param correction    envoie à tous les abonnés, même déjà servis cette semaine
+ * @param expectedSends  pour une correction, nombre d'envois que l'admin voyait :
+ *                      un nouvel essai après une coupure ne la renvoie pas deux fois.
  */
-export async function sendWeek({ weekKey, token, rendered, expectedCount, adminEmail }) {
+export async function sendWeek({ weekKey, token, rendered, expectedCount, adminEmail, correction = false, expectedSends }) {
     if (!sendingAllowed()) {
         return { ok: false, error: "sending_disabled" };
     }
 
     const plan = await computeRecipients(weekKey, token);
+    if (correction) {
+        if (!plan.sends.length) return { ok: false, error: "nothing_to_correct" };
+        if (Number(expectedSends) !== plan.sends.length) return { ok: false, error: "already_sending" };
+        plan.recipients = plan.everyone;
+    }
     if (!plan.recipients.length) return { ok: false, error: "nobody_to_send" };
     if (Number(expectedCount) !== plan.recipients.length) {
         return { ok: false, error: "count_changed", count: plan.recipients.length };
@@ -271,7 +288,7 @@ export async function sendWeek({ weekKey, token, rendered, expectedCount, adminE
         }
 
         campaignId = await createCampaign({
-            name: `Programul săptămânii ${weekKey} #${number}`,
+            name: `${correction ? "Corectare" : "Programul săptămânii"} ${weekKey} #${number}`,
             subject: rendered.subject,
             previewText: rendered.preheader,
             htmlContent: rendered.html,
@@ -283,6 +300,7 @@ export async function sendWeek({ weekKey, token, rendered, expectedCount, adminE
 
         await recordSend(weekKey, token, {
             number,
+            kind: correction ? "correction" : "send",
             at: new Date(),
             listId,
             campaignId,

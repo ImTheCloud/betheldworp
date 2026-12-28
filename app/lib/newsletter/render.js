@@ -151,7 +151,7 @@ function chipKind(status) {
 }
 
 // Un programme : le titre, puis l'heure et le mot, puis la note.
-function programHtml(row, first) {
+export function programHtml(row, first) {
     const kind = chipKind(row.status);
     const color = KINDS[kind].text;
 
@@ -435,6 +435,7 @@ a[x-apple-data-detectors],a[href^="x-apple-data-detectors"],[x-apple-data-detect
 ${calendarDarkCss([""])}
 .t-time,.t-time .no-detect{color:#ffffff !important;}
 .box-msg{background-color:#0c2340 !important;border-color:#60a5fa !important;}
+.box-fix{background-color:#2b2208 !important;border-color:#e5bd6a !important;}
 .btn-line{color:#ffffff !important;border-color:#60a5fa !important;}
 .box-foot{background-color:#1f1f1f !important;}
 .box-verse div{color:#ffffff !important;}
@@ -452,6 +453,7 @@ ${calendarDarkCss(["[data-ogsc] ", "[data-ogsb] "])}
 [data-ogsc] .t-muted,[data-ogsb] .t-muted{color:#ffffff !important;}
 [data-ogsc] .btn-line,[data-ogsb] .btn-line{color:#ffffff !important;border-color:#60a5fa !important;}
 [data-ogsb] .box-foot{background-color:#1f1f1f !important;}
+[data-ogsc] .box-fix,[data-ogsb] .box-fix{background-color:#2b2208 !important;border-color:#e5bd6a !important;}
 [data-ogsc] .box-msg,[data-ogsb] .box-msg{background-color:#0c2340 !important;border-color:#60a5fa !important;}
 `;
 
@@ -481,18 +483,55 @@ ${reference ? `<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px
 </table>`;
 }
 
+// Une correction (28 déc 2026) : la newsletter entière, avec ce cadre avant la
+// photo pour que l'on voie tout de suite ce qui a changé.
+const CORRECTION_TITLE = "Corectare importantă";
+const CORRECTION_INTRO = "O informație din e-mailul trimis anterior s-a schimbat. Programul de mai jos este cel corect și îl înlocuiește pe cel dinainte.";
+
+function correctionHtml({ days, note }) {
+    const text = paragraphs(note);
+    const list = (days || []).map((day) => `<div class="t-head" style="font-size:16px;font-weight:900;color:#111111;line-height:1.4;padding:14px 0 6px;">${escapeHtml(day.name)}, ${dayMonth(day.date)}</div>
+${day.rows.length ? day.rows.map((row, i) => programHtml(row, i === 0)).join("\n") : `<div class="t-body" style="font-size:15px;color:#333333;line-height:1.45;">Niciun program</div>`}`).join("\n");
+    return `<!-- CORRECTION -->
+<tr>
+<td class="px" style="padding:20px 32px;font-family:Arial,Helvetica,sans-serif;">
+<table role="presentation" class="box-fix" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background-color:#fffbeb;border:2px solid #d99a1c;border-radius:12px;">
+<tr><td style="padding:16px 18px;font-family:Arial,Helvetica,sans-serif;">
+<div class="t-head" style="font-size:20px;font-weight:900;color:#111111;line-height:1.3;padding-bottom:6px;">${CORRECTION_TITLE}</div>
+${bodyParagraphs([CORRECTION_INTRO, ...text])}
+${list}
+</td></tr>
+</table>
+</td>
+</tr>`;
+}
+
+// « Luni, 28 decembrie: Seară de Tineret și Adolescenți, anulat. »
+function correctionPhrase({ days, note }) {
+    const items = (days || []).map((day) => {
+        const rows = day.rows.map((r) => [r.title, statusWord(r).toLowerCase() || String(r.times[0] || "").split("-")[0].trim()].filter(Boolean).join(", "));
+        return `${day.name}, ${dayMonth(day.date)}: ${rows.join("; ") || "niciun program"}.`;
+    });
+    return items.join(" ") || String(note || "").replace(/\s+/g, " ").trim() || CORRECTION_INTRO;
+}
+
 /**
  * La newsletter complète d'une semaine.
  * @param week     résultat de loadWeek
  * @param options  { message, headlineKey, subject, preheader, showVerse, image, lightImages }
  *                 image : photo du haut choisie dans l'admin, « /images/… »
+ *                 correction : { days, note }, pour un e-mail de correction (correction.js)
  *                 lightImages : adresses réduites des photos lourdes (build.js)
  */
 export function renderNewsletter(week, options = {}) {
     const headline = pickHeadline(week, options.headlineKey);
     const events = chronological(week.eventGroups, headline);
-    const subject = String(options.subject || "").trim() || defaultSubject(week, headline);
-    const preheader = String(options.preheader || "").trim() || defaultPreheader(week, headline);
+    const { correction } = options;
+    const baseSubject = String(options.subject || "").trim() || defaultSubject(week, headline);
+    const subject = correction ? `${CORRECTION_TITLE}: ${baseSubject}` : baseSubject;
+    // Une correction annonce d'abord ce qui a changé, même si un texte d'aperçu
+    // avait été écrit pour le premier envoi.
+    const preheader = correction ? correctionPhrase(correction) : String(options.preheader || "").trim() || defaultPreheader(week, headline);
     const message = paragraphs(options.message);
     const verseBox = options.showVerse ? verseHtml(week) : "";
 
@@ -606,6 +645,7 @@ ${messageBox}`;
 </td>
 </tr>
 
+${correction ? correctionHtml(correction) : ""}
 <!-- 3. IMAGE PRINCIPALE -->
 ${imageRow(heroImage, heroAlt)}
 

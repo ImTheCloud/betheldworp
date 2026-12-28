@@ -5,6 +5,8 @@
 import crypto from "node:crypto";
 import { dayMonth, loadWeek, SITE } from "./weekData";
 import { renderNewsletter, verseKeyOf } from "./render";
+import { findChanges } from "./correction";
+import { readIssue } from "./sending";
 import { listDocuments } from "../firestoreRest";
 import { addDaysUTC, defaultNewsletterWeekKey, isoDateOf, mondayOfWeekKey } from "../weekProgram";
 
@@ -21,6 +23,8 @@ export function parseOptions(payload) {
             subject: String(payload?.subject || "").replace(/[\r\n]+/g, " ").slice(0, 200),
             preheader: String(payload?.preheader || "").replace(/[\r\n]+/g, " ").slice(0, 300),
             image: /^\/images\/[^?#\\]+\.(jpe?g|png|webp)$/i.test(payload?.image || "") && !payload.image.includes("..") ? payload.image : "",
+            correction: payload?.correction === true,
+            correctionNote: String(payload?.correctionNote || "").slice(0, MAX_MESSAGE),
             verse: ["show", "hide"].includes(payload?.verse) ? payload.verse : "auto",
         },
     };
@@ -36,11 +40,15 @@ export async function buildNewsletter(payload, { token } = {}) {
     const { verse } = parsed.options;
     const showVerse = verse === "show" || (verse === "auto" && !(await verseAlreadySent(parsed.weekKey, verseKeyOf(week.verse), token)));
     const images = [parsed.options.image && SITE + encodeURI(parsed.options.image), ...week.eventGroups.map((g) => g.image)].filter(Boolean);
-    const rendered = renderNewsletter(week, { ...parsed.options, showVerse, lightImages: await lightImages(images) });
+    // Un e-mail de correction dit ce qui a changé depuis la version envoyée.
+    const correction = parsed.options.correction
+        ? { days: await findChanges(week, (await readIssue(parsed.weekKey, token))?.history), note: parsed.options.correctionNote }
+        : null;
+    const rendered = renderNewsletter(week, { ...parsed.options, correction, showVerse, lightImages: await lightImages(images) });
     const previewHash = crypto.createHash("sha256")
         .update(JSON.stringify([rendered.subject, rendered.preheader, rendered.html]))
         .digest("hex");
-    return { weekKey: parsed.weekKey, week, rendered, previewHash };
+    return { weekKey: parsed.weekKey, week, rendered, previewHash, correction };
 }
 
 /**

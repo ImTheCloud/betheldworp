@@ -8,7 +8,7 @@ export const maxDuration = 60;
 
 // Envoie la newsletter de la semaine à tous les abonnés qui ne l'ont pas
 // encore reçue. Appelée uniquement par le bouton de l'admin, après
-// confirmation : rien n'est jamais envoyé automatiquement aux abonnés.
+// confirmation (ou, pour une correction, à tous) : rien n'est jamais envoyé automatiquement aux abonnés.
 export async function POST(request) {
     const admin = await getAdminContext(request);
     if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -33,15 +33,17 @@ export async function POST(request) {
             rendered: built.rendered,
             expectedCount: payload?.expectedCount,
             adminEmail: admin.email,
+            correction: !!built.correction,
+            expectedSends: payload?.expectedSends,
         });
 
         if (!result.ok) {
-            const status = { sending_disabled: 403, count_changed: 409, already_sending: 409, nobody_to_send: 409 }[result.error] || 502;
+            const status = { sending_disabled: 403, count_changed: 409, already_sending: 409, nothing_to_correct: 409, nobody_to_send: 409 }[result.error] || 502;
             return NextResponse.json(result, { status });
         }
 
         await notify({
-            title: "Newsletter trimis",
+            title: built.correction ? "Corectare trimisă" : "Newsletter trimis",
             message: `${built.week.range}: trimis la ${result.count} ${result.count === 1 ? "abonat" : "abonați"} (trimiterea #${result.number}).`,
             tags: "email,white_check_mark",
         });

@@ -183,6 +183,12 @@ export async function getCampaign(campaignId) {
     return res.ok ? res.body : null;
 }
 
+/** Le HTML d'une campagne déjà envoyée ; null si Brevo ne répond pas. */
+export async function getCampaignHtml(campaignId) {
+    const res = await brevoFetch(`/emailCampaigns/${campaignId}`);
+    return res.ok ? res.body?.htmlContent || null : null;
+}
+
 export function sendCampaignTest(campaignId, emailTo) {
     return brevoFetch(`/emailCampaigns/${campaignId}/sendTest`, { method: "POST", body: JSON.stringify({ emailTo }) });
 }

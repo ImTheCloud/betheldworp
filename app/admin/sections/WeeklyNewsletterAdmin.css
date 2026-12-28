@@ -498,3 +498,5 @@
     margin: 0;
     overflow-wrap: anywhere;
 }
+
+.wn-btn--wide { width: 100%; }
