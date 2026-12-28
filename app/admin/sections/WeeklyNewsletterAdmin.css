@@ -500,3 +500,38 @@
 }
 
 .wn-btn--wide { width: 100%; }
+
+/* Ouvertures selon le moment d'envoi. */
+.wn-times {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.wn-timeHead {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.wn-timeTrack {
+    height: 10px;
+    margin: 5px 0 4px;
+    background: #eef2f6;
+    border-radius: 0 4px 4px 0;
+}
+
+.wn-timeTrack span {
+    display: block;
+    height: 100%;
+    background: #0f4c8a;
+    border-radius: 0 4px 4px 0;
+}
+
+.wn-time--faint .wn-timeTrack span { background: #8fb0d3; }
+.wn-timeDetail { font-size: 13px; color: rgba(10, 42, 67, 0.7); }

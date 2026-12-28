@@ -12,6 +12,7 @@ import "./WeeklyNewsletterAdmin.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../../lib/Firebase";
+import SendTimes from "./SendTimes";
 import { adminAuthHeaders } from "../utils/churchHelpers";
 import { addDaysUTC, defaultNewsletterWeekKey, mondayOfWeekKey, weekKeyOf } from "../../lib/weekProgram";
 
@@ -602,6 +603,8 @@ export default function WeeklyNewsletterAdmin({ onDirtyChange }) {
                     />
                 </label>
             </section>
+
+            <SendTimes />
             </div>
 
             {/* ── Aperçu ── */}

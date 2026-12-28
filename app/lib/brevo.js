@@ -183,6 +183,22 @@ export async function getCampaign(campaignId) {
     return res.ok ? res.body : null;
 }
 
+/**
+ * Toutes les campagnes envoyées, sans le HTML. Leurs chiffres ne couvrent que
+ * les 6 derniers mois : pour les plus anciennes, lire getCampaign.
+ */
+export async function listSentCampaigns() {
+    const campaigns = [];
+    for (let offset = 0; offset < 1000; offset += 50) {
+        const res = await brevoFetch(`/emailCampaigns?status=sent&statistics=globalStats&excludeHtmlContent=true&limit=50&offset=${offset}&sort=desc`);
+        if (!res.ok) throw new Error(`Brevo campaigns read failed: ${res.status}`);
+        const page = res.body?.campaigns || [];
+        campaigns.push(...page);
+        if (page.length < 50) break;
+    }
+    return campaigns;
+}
+
 /** Le HTML d'une campagne déjà envoyée ; null si Brevo ne répond pas. */
 export async function getCampaignHtml(campaignId) {
     const res = await brevoFetch(`/emailCampaigns/${campaignId}`);
